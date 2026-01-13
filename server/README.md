@@ -9,6 +9,7 @@ real-time collaboration.
 src/
 |-- config/       Environment and service configuration
 |-- controllers/  HTTP request handlers
+|-- database/     SQL migrations and migration runner
 |-- middleware/   Express middleware
 |-- routes/       API route definitions
 |-- app.js        Express application
@@ -21,5 +22,12 @@ src/
 
 ## Scripts
 
+- `npm run db:migrate --workspace server` applies pending MySQL migrations.
 - `npm run dev --workspace server` starts the API with file watching.
 - `npm run start --workspace server` starts the API with Node.js.
+
+## Database setup
+
+Create the database named by `DB_NAME`, configure the `DB_*` environment
+variables, and then run the migration script. Applied filenames are recorded in
+the `schema_migrations` table so each migration runs once.

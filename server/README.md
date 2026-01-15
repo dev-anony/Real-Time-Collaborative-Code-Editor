@@ -10,8 +10,11 @@ src/
 |-- config/       Environment and service configuration
 |-- controllers/  HTTP request handlers
 |-- database/     SQL migrations and migration runner
+|-- errors/       Application error types
 |-- middleware/   Express middleware
+|-- repositories/ Database access functions
 |-- routes/       API route definitions
+|-- validators/   Request validation and normalization
 |-- app.js        Express application
 `-- server.js     HTTP server entry point
 ```

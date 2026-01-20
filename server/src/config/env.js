@@ -30,4 +30,10 @@ export const env = Object.freeze({
       { max: 100 },
     ),
   }),
+  jwt: Object.freeze({
+    secret: process.env.JWT_SECRET || "",
+    expiresIn: process.env.JWT_EXPIRES_IN || "1d",
+    issuer: process.env.JWT_ISSUER || "collaborative-editor-api",
+    audience: process.env.JWT_AUDIENCE || "collaborative-editor-client",
+  }),
 });

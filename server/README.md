@@ -14,6 +14,7 @@ src/
 |-- middleware/   Express middleware
 |-- repositories/ Database access functions
 |-- routes/       API route definitions
+|-- utils/        Password and token utilities
 |-- validators/   Request validation and normalization
 |-- app.js        Express application
 `-- server.js     HTTP server entry point

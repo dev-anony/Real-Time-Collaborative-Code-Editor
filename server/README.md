@@ -24,6 +24,12 @@ src/
 
 `GET /api/health` returns the API status, process uptime, and current timestamp.
 
+Authentication endpoints:
+
+- `POST /api/auth/register` creates an account and returns an access token.
+- `POST /api/auth/login` verifies credentials and returns an access token.
+- `GET /api/auth/me` returns the authenticated user for a Bearer token.
+
 ## Scripts
 
 - `npm run db:migrate --workspace server` applies pending MySQL migrations.

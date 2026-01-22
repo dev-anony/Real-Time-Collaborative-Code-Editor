@@ -8,6 +8,7 @@ import {
   errorHandler,
   notFoundHandler,
 } from "./middleware/error.middleware.js";
+import authRouter from "./routes/auth.routes.js";
 import healthRouter from "./routes/health.routes.js";
 
 const app = express();
@@ -27,6 +28,7 @@ if (env.nodeEnv !== "test") {
   app.use(morgan(env.nodeEnv === "production" ? "combined" : "dev"));
 }
 
+app.use("/api/auth", authRouter);
 app.use("/api/health", healthRouter);
 
 app.use(notFoundHandler);

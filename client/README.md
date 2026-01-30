@@ -6,7 +6,9 @@ React frontend for the collaborative code editor.
 
 ```text
 src/
+|-- components/  Shared interface and form components
 |-- config/      Client environment configuration
+|-- layouts/     Route-level application layouts
 |-- lib/         Shared browser utilities
 |-- pages/       Route-level components
 |-- styles/      Global styles

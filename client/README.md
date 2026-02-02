@@ -6,6 +6,7 @@ React frontend for the collaborative code editor.
 
 ```text
 src/
+|-- auth/        Authentication state and session restoration
 |-- components/  Shared interface and form components
 |-- config/      Client environment configuration
 |-- layouts/     Route-level application layouts

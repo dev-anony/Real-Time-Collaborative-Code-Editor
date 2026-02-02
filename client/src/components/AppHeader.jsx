@@ -1,9 +1,13 @@
 import { NavLink } from "react-router-dom";
 
+import { useAuth } from "../auth/AuthContext.jsx";
+
 const navigationClassName = ({ isActive }) =>
   isActive ? "nav-link nav-link--active" : "nav-link";
 
 function AppHeader() {
+  const { isAuthenticated, isLoading, logout, user } = useAuth();
+
   return (
     <header className="app-header">
       <div className="app-header__inner">
@@ -21,6 +25,21 @@ function AppHeader() {
           <NavLink className={navigationClassName} to="/editor">
             Editor
           </NavLink>
+          {!isLoading && isAuthenticated ? (
+            <>
+              <span className="app-nav__user" title={user.email}>
+                {user.name}
+              </span>
+              <button className="nav-button" type="button" onClick={logout}>
+                Log out
+              </button>
+            </>
+          ) : null}
+          {!isLoading && !isAuthenticated ? (
+            <NavLink className={navigationClassName} to="/login">
+              Sign in
+            </NavLink>
+          ) : null}
         </nav>
       </div>
     </header>

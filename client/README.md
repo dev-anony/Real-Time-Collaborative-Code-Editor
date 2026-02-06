@@ -9,6 +9,7 @@ src/
 |-- auth/        Authentication state and session restoration
 |-- components/  Shared interface and form components
 |-- config/      Client environment configuration
+|-- hooks/       Reusable client state hooks
 |-- layouts/     Route-level application layouts
 |-- lib/         Shared browser utilities
 |-- pages/       Route-level components

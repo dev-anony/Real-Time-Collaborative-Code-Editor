@@ -6,7 +6,7 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import AppLayout from "./layouts/AppLayout.jsx";
 import AuthLayout from "./layouts/AuthLayout.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
-import EditorPlaceholderPage from "./pages/EditorPlaceholderPage.jsx";
+import EditorPage from "./pages/EditorPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
@@ -25,7 +25,7 @@ function App() {
             />
           }
         >
-          <Route path="editor" element={<EditorPlaceholderPage />} />
+          <Route path="editor" element={<EditorPage />} />
         </Route>
       </Route>
       <Route element={<GuestRoute />}>

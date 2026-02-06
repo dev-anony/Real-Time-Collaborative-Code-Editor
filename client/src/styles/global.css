@@ -317,6 +317,117 @@ a {
   line-height: 1.5;
 }
 
+.editor-page {
+  display: grid;
+  height: calc(100vh - 4rem);
+  min-height: 32rem;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #09090b;
+}
+
+.editor-toolbar {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #27272a;
+  background: #18181b;
+}
+
+.editor-toolbar__identity {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.editor-toolbar__identity .eyebrow {
+  margin: 0;
+}
+
+.editor-toolbar__identity strong {
+  overflow: hidden;
+  color: #f4f4f5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-toolbar__controls {
+  display: flex;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.toolbar-field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.toolbar-field span {
+  color: #a1a1aa;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.toolbar-field select,
+.toolbar-button {
+  min-height: 2.25rem;
+  border: 1px solid #3f3f46;
+  border-radius: 0.5rem;
+  color: #e4e4e7;
+  background: #27272a;
+  font-size: 0.875rem;
+}
+
+.toolbar-field select {
+  min-width: 7rem;
+  padding: 0 2rem 0 0.65rem;
+}
+
+.toolbar-button {
+  padding: 0 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toolbar-button:hover {
+  border-color: #52525b;
+  background: #3f3f46;
+}
+
+.toolbar-field select:focus-visible,
+.toolbar-button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+
+.editor-surface {
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor-surface .loading-screen {
+  min-height: 100%;
+}
+
+.editor-status {
+  display: flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  padding: 0 1rem;
+  border-top: 1px solid #27272a;
+  color: #a1a1aa;
+  background: #18181b;
+  font-size: 0.75rem;
+}
+
 .loading-screen {
   display: flex;
   min-height: 100vh;
@@ -360,5 +471,32 @@ a {
   .nav-link,
   .nav-button {
     padding-inline: 0.55rem;
+  }
+
+  .editor-page {
+    height: calc(100dvh - 4rem);
+  }
+
+  .editor-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .editor-toolbar__controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .toolbar-field select {
+    width: 100%;
+  }
+
+  .toolbar-button {
+    grid-column: 1 / -1;
+  }
+
+  .editor-status span:last-child {
+    display: none;
   }
 }

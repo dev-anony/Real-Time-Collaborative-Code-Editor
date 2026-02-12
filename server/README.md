@@ -30,6 +30,14 @@ Authentication endpoints:
 - `POST /api/auth/login` verifies credentials and returns an access token.
 - `GET /api/auth/me` returns the authenticated user for a Bearer token.
 
+Protected snippet endpoints:
+
+- `GET /api/snippets` lists the current user's snippets.
+- `POST /api/snippets` creates a snippet.
+- `GET /api/snippets/:id` loads one owned snippet.
+- `PUT /api/snippets/:id` updates one owned snippet.
+- `DELETE /api/snippets/:id` deletes one owned snippet.
+
 ## Scripts
 
 - `npm run db:migrate --workspace server` applies pending MySQL migrations.

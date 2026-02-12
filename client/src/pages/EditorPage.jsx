@@ -1,97 +1,277 @@
 import Editor from "@monaco-editor/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useAuth } from "../auth/AuthContext.jsx";
 import LoadingScreen from "../components/LoadingScreen.jsx";
 import { editorLanguages, editorThemes } from "../config/editor.js";
 import { useEditorWorkspace } from "../hooks/useEditorWorkspace.js";
+import { apiRequest } from "../lib/api.js";
 
 function EditorPage() {
+  const { token } = useAuth();
   const {
     code,
     language,
     languageId,
     theme,
     changeLanguage,
+    loadDocument,
     resetCode,
     setTheme,
     updateCode,
   } = useEditorWorkspace();
+  const [title, setTitle] = useState("Untitled");
+  const [selectedSnippet, setSelectedSnippet] = useState(null);
+  const [snippets, setSnippets] = useState([]);
+  const [isListLoading, setIsListLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const isDirty = useMemo(() => {
+    if (!selectedSnippet) {
+      return title !== "Untitled" || code !== language.starterCode;
+    }
+
+    return (
+      title !== selectedSnippet.title ||
+      languageId !== selectedSnippet.language ||
+      code !== selectedSnippet.code
+    );
+  }, [code, language.starterCode, languageId, selectedSnippet, title]);
+
+  const refreshSnippets = useCallback(async () => {
+    const data = await apiRequest("/snippets", { token });
+    setSnippets(data.snippets);
+  }, [token]);
+
+  useEffect(() => {
+    const loadSnippetList = async () => {
+      try {
+        await refreshSnippets();
+      } catch (error) {
+        setMessage(error.message);
+      } finally {
+        setIsListLoading(false);
+      }
+    };
+
+    loadSnippetList();
+  }, [refreshSnippets]);
+
+  const startNewSnippet = () => {
+    setSelectedSnippet(null);
+    setTitle("Untitled");
+    loadDocument({
+      language: language.id,
+      code: language.starterCode,
+    });
+    setMessage("");
+  };
+
+  const openSnippet = async (snippetId) => {
+    try {
+      setMessage("Loading snippet...");
+      const data = await apiRequest(`/snippets/${snippetId}`, { token });
+
+      setSelectedSnippet(data.snippet);
+      setTitle(data.snippet.title);
+      loadDocument(data.snippet);
+      setMessage("");
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+
+  const saveSnippet = async () => {
+    const normalizedTitle = title.trim();
+
+    if (!normalizedTitle) {
+      setMessage("Give this snippet a title before saving.");
+      return;
+    }
+
+    setIsSaving(true);
+    setMessage("");
+
+    try {
+      const path = selectedSnippet
+        ? `/snippets/${selectedSnippet.id}`
+        : "/snippets";
+      const data = await apiRequest(path, {
+        token,
+        method: selectedSnippet ? "PUT" : "POST",
+        body: {
+          title: normalizedTitle,
+          language: languageId,
+          code,
+        },
+      });
+
+      setSelectedSnippet(data.snippet);
+      setTitle(data.snippet.title);
+      await refreshSnippets();
+      setMessage("Snippet saved.");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const removeCurrentSnippet = async () => {
+    if (!selectedSnippet) {
+      return;
+    }
+
+    try {
+      await apiRequest(`/snippets/${selectedSnippet.id}`, {
+        token,
+        method: "DELETE",
+      });
+      startNewSnippet();
+      await refreshSnippets();
+      setMessage("Snippet deleted.");
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
 
   return (
-    <main className="editor-page">
-      <header className="editor-toolbar">
-        <div className="editor-toolbar__identity">
-          <span className="eyebrow">Workspace</span>
-          <strong>
-            Untitled.{language.extension}
-          </strong>
-        </div>
-
-        <div className="editor-toolbar__controls">
-          <label className="toolbar-field">
-            <span>Language</span>
-            <select
-              value={languageId}
-              onChange={(event) => changeLanguage(event.target.value)}
-            >
-              {editorLanguages.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="toolbar-field">
-            <span>Theme</span>
-            <select
-              value={theme}
-              onChange={(event) => setTheme(event.target.value)}
-            >
-              {editorThemes.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
+    <main className="workspace">
+      <aside className="snippet-sidebar" aria-label="Saved snippets">
+        <div className="snippet-sidebar__header">
+          <strong>My snippets</strong>
           <button
             className="toolbar-button"
             type="button"
-            onClick={resetCode}
+            onClick={startNewSnippet}
           >
-            Reset code
+            New
           </button>
         </div>
-      </header>
+        <div className="snippet-list">
+          {isListLoading ? (
+            <span className="snippet-list__empty">Loading...</span>
+          ) : null}
+          {!isListLoading && snippets.length === 0 ? (
+            <span className="snippet-list__empty">No saved snippets yet.</span>
+          ) : null}
+          {snippets.map((snippet) => (
+            <button
+              className={
+                selectedSnippet?.id === snippet.id
+                  ? "snippet-item snippet-item--active"
+                  : "snippet-item"
+              }
+              key={snippet.id}
+              type="button"
+              onClick={() => openSnippet(snippet.id)}
+            >
+              <strong>{snippet.title}</strong>
+              <span>{snippet.language}</span>
+            </button>
+          ))}
+        </div>
+      </aside>
 
-      <section className="editor-surface" aria-label="Code editor">
-        <Editor
-          height="100%"
-          language={languageId}
-          loading={<LoadingScreen label="Loading code editor" />}
-          options={{
-            automaticLayout: true,
-            fontFamily:
-              "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-            fontSize: 14,
-            minimap: { enabled: false },
-            padding: { top: 16 },
-            scrollBeyondLastLine: false,
-            tabSize: 2,
-          }}
-          path={`untitled.${language.extension}`}
-          theme={theme}
-          value={code}
-          onChange={updateCode}
-        />
-      </section>
+      <div className="editor-page">
+        <header className="editor-toolbar">
+          <div className="editor-toolbar__identity">
+            <span className="eyebrow">Workspace</span>
+            <input
+              className="snippet-title"
+              aria-label="Snippet title"
+              maxLength={150}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </div>
 
-      <footer className="editor-status">
-        <span>{language.label}</span>
-        <span>{code.length.toLocaleString()} characters</span>
-        <span>Changes are local until snippets are enabled</span>
-      </footer>
+          <div className="editor-toolbar__controls">
+            <label className="toolbar-field">
+              <span>Language</span>
+              <select
+                value={languageId}
+                onChange={(event) => changeLanguage(event.target.value)}
+              >
+                {editorLanguages.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="toolbar-field">
+              <span>Theme</span>
+              <select
+                value={theme}
+                onChange={(event) => setTheme(event.target.value)}
+              >
+                {editorThemes.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              className="toolbar-button"
+              type="button"
+              onClick={resetCode}
+            >
+              Reset code
+            </button>
+            <button
+              className="toolbar-button toolbar-button--primary"
+              type="button"
+              onClick={saveSnippet}
+              disabled={isSaving || !isDirty}
+            >
+              {isSaving ? "Saving..." : "Save"}
+            </button>
+            <button
+              className="toolbar-button toolbar-button--danger"
+              type="button"
+              onClick={removeCurrentSnippet}
+              disabled={!selectedSnippet}
+            >
+              Delete
+            </button>
+          </div>
+        </header>
+
+        <section className="editor-surface" aria-label="Code editor">
+          <Editor
+            height="100%"
+            language={languageId}
+            loading={<LoadingScreen label="Loading code editor" />}
+            options={{
+              automaticLayout: true,
+              fontFamily:
+                "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+              fontSize: 14,
+              minimap: { enabled: false },
+              padding: { top: 16 },
+              scrollBeyondLastLine: false,
+              tabSize: 2,
+            }}
+            path={`untitled.${language.extension}`}
+            theme={theme}
+            value={code}
+            onChange={updateCode}
+          />
+        </section>
+
+        <footer className="editor-status">
+          <span>{language.label}</span>
+          <span>{code.length.toLocaleString()} characters</span>
+          <span aria-live="polite">
+            {message || (isDirty ? "Unsaved changes" : "Saved")}
+          </span>
+        </footer>
+      </div>
     </main>
   );
 }

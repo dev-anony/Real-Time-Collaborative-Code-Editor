@@ -49,12 +49,23 @@ export const useEditorWorkspace = () => {
     updateCode(language.starterCode);
   };
 
+  const loadDocument = ({ language: nextLanguageId, code: nextCode }) => {
+    const nextLanguage = getEditorLanguage(nextLanguageId);
+
+    setDocuments((current) => ({
+      ...current,
+      [nextLanguage.id]: nextCode,
+    }));
+    setLanguageId(nextLanguage.id);
+  };
+
   return {
     code,
     language,
     languageId,
     theme,
     changeLanguage,
+    loadDocument,
     resetCode,
     setTheme,
     updateCode,

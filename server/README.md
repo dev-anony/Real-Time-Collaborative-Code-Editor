@@ -12,6 +12,7 @@ src/
 |-- database/     SQL migrations and migration runner
 |-- errors/       Application error types
 |-- middleware/   Express middleware
+|-- realtime/     Socket.IO server bootstrap and events
 |-- repositories/ Database access functions
 |-- routes/       API route definitions
 |-- utils/        Password and token utilities
@@ -37,6 +38,11 @@ Protected snippet endpoints:
 - `GET /api/snippets/:id` loads one owned snippet.
 - `PUT /api/snippets/:id` updates one owned snippet.
 - `DELETE /api/snippets/:id` deletes one owned snippet.
+
+Socket.IO is attached to the same HTTP server as the Express app. The current
+Phase 2 bootstrap accepts connections, emits `server:ready`, and logs disconnect
+reasons. Authentication, rooms, presence, cursors, and document operations are
+added in later Phase 2 commits.
 
 ## Scripts
 

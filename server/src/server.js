@@ -1,8 +1,14 @@
+import { createServer } from "node:http";
+
 import app from "./app.js";
 import { closeDatabasePool } from "./config/database.js";
 import { env } from "./config/env.js";
+import { createSocketServer } from "./realtime/socket.js";
 
-const server = app.listen(env.port, () => {
+const server = createServer(app);
+const io = createSocketServer(server);
+
+server.listen(env.port, () => {
   console.log(`API listening on port ${env.port} in ${env.nodeEnv} mode`);
 });
 
@@ -15,6 +21,8 @@ const shutdown = (signal) => {
 
   isShuttingDown = true;
   console.log(`${signal} received; closing HTTP server`);
+
+  io.close();
 
   server.close(async (error) => {
     if (error) {

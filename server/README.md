@@ -39,10 +39,21 @@ Protected snippet endpoints:
 - `PUT /api/snippets/:id` updates one owned snippet.
 - `DELETE /api/snippets/:id` deletes one owned snippet.
 
-Socket.IO is attached to the same HTTP server as the Express app. The current
-Phase 2 bootstrap accepts connections, emits `server:ready`, and logs disconnect
-reasons. Authentication, rooms, presence, cursors, and document operations are
-added in later Phase 2 commits.
+Socket.IO is attached to the same HTTP server as the Express app. Socket
+connections must provide the same JWT used by protected HTTP routes:
+
+```js
+io("http://localhost:5000", {
+  auth: {
+    token: accessToken,
+  },
+});
+```
+
+The current Phase 2 bootstrap authenticates the handshake, stores the public
+user on `socket.data.user`, emits `server:ready`, and logs disconnect reasons.
+Rooms, presence, cursors, and document operations are added in later Phase 2
+commits.
 
 ## Scripts
 

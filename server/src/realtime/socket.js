@@ -1,6 +1,7 @@
 import { Server } from "socket.io";
 
 import { env } from "../config/env.js";
+import { authenticateSocket } from "./authenticate-socket.js";
 
 export const createSocketServer = (httpServer) => {
   const io = new Server(httpServer, {
@@ -10,11 +11,16 @@ export const createSocketServer = (httpServer) => {
     },
   });
 
+  io.use(authenticateSocket);
+
   io.on("connection", (socket) => {
-    console.log(`Socket connected: ${socket.id}`);
+    console.log(
+      `Socket connected: ${socket.id} as user ${socket.data.user.email}`,
+    );
 
     socket.emit("server:ready", {
       socketId: socket.id,
+      user: socket.data.user,
       connectedAt: new Date().toISOString(),
     });
 

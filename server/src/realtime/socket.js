@@ -2,6 +2,7 @@ import { Server } from "socket.io";
 
 import { env } from "../config/env.js";
 import { authenticateSocket } from "./authenticate-socket.js";
+import { registerRoomHandlers } from "./room-handlers.js";
 
 export const createSocketServer = (httpServer) => {
   const io = new Server(httpServer, {
@@ -23,6 +24,8 @@ export const createSocketServer = (httpServer) => {
       user: socket.data.user,
       connectedAt: new Date().toISOString(),
     });
+
+    registerRoomHandlers(socket);
 
     socket.on("disconnect", (reason) => {
       console.log(`Socket disconnected: ${socket.id} (${reason})`);

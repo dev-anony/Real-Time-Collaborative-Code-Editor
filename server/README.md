@@ -52,8 +52,20 @@ io("http://localhost:5000", {
 
 The current Phase 2 bootstrap authenticates the handshake, stores the public
 user on `socket.data.user`, emits `server:ready`, and logs disconnect reasons.
-Rooms, presence, cursors, and document operations are added in later Phase 2
-commits.
+
+Room lifecycle events:
+
+- `room:join` joins a snippet room with `{ snippetId }`.
+- `room:leave` leaves the active room for the socket.
+- `room:joined` confirms the socket joined a room.
+- `room:left` confirms the socket left a room.
+- `room:member-joined` tells existing room members another socket joined.
+- `room:member-left` tells existing room members another socket left.
+- `room:error` reports invalid room requests.
+
+Room joins are guarded by snippet ownership, so a user can only join a room for
+a snippet returned by their authenticated snippet API. Presence, cursors, and
+document operations are added in later Phase 2 commits.
 
 ## Scripts
 

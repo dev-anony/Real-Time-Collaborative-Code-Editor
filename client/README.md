@@ -13,6 +13,7 @@ src/
 |-- layouts/     Route-level application layouts
 |-- lib/         Shared browser utilities
 |-- pages/       Route-level components
+|-- realtime/    Socket.IO client connection state
 |-- styles/      Global styles
 |-- App.jsx      Application routes
 `-- main.jsx     Browser entry point
@@ -28,3 +29,7 @@ src/
 
 Set `VITE_API_URL` in `client/.env` when the API is not available at the
 default `http://localhost:5000/api` address.
+
+Set `VITE_SOCKET_URL` when the Socket.IO server is not available at the same
+origin as the API base URL without `/api`. For local development, the default is
+`http://localhost:5000`.

@@ -520,6 +520,19 @@ a {
   font-size: 0.75rem;
 }
 
+.editor-status__realtime {
+  color: #93c5fd;
+}
+
+.editor-status__realtime--error {
+  color: #fca5a5;
+}
+
+.editor-status__realtime--joining,
+.editor-status__realtime--waiting {
+  color: #fde68a;
+}
+
 .loading-screen {
   display: flex;
   min-height: 100vh;

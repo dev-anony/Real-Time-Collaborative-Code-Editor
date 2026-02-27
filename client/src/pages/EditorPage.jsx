@@ -6,6 +6,7 @@ import LoadingScreen from "../components/LoadingScreen.jsx";
 import { editorLanguages, editorThemes } from "../config/editor.js";
 import { useEditorWorkspace } from "../hooks/useEditorWorkspace.js";
 import { apiRequest } from "../lib/api.js";
+import { useCollaborationRoom } from "../realtime/useCollaborationRoom.js";
 
 function EditorPage() {
   const { token } = useAuth();
@@ -26,6 +27,9 @@ function EditorPage() {
   const [isListLoading, setIsListLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const { roomLabel, roomStatus } = useCollaborationRoom(
+    selectedSnippet?.id || null,
+  );
 
   const isDirty = useMemo(() => {
     if (!selectedSnippet) {
@@ -267,6 +271,11 @@ function EditorPage() {
         <footer className="editor-status">
           <span>{language.label}</span>
           <span>{code.length.toLocaleString()} characters</span>
+          <span
+            className={`editor-status__realtime editor-status__realtime--${roomStatus}`}
+          >
+            {roomLabel}
+          </span>
           <span aria-live="polite">
             {message || (isDirty ? "Unsaved changes" : "Saved")}
           </span>

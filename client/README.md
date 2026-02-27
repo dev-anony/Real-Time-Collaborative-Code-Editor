@@ -33,3 +33,9 @@ default `http://localhost:5000/api` address.
 Set `VITE_SOCKET_URL` when the Socket.IO server is not available at the same
 origin as the API base URL without `/api`. For local development, the default is
 `http://localhost:5000`.
+
+## Realtime room flow
+
+The Socket provider connects after authentication. The editor joins a
+collaboration room when a saved snippet is selected or created. Unsaved snippets
+do not join rooms until the first successful save gives them a database ID.

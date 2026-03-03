@@ -25,7 +25,7 @@ export const createSocketServer = (httpServer) => {
       connectedAt: new Date().toISOString(),
     });
 
-    registerRoomHandlers(socket);
+    registerRoomHandlers(io, socket);
 
     socket.on("disconnect", (reason) => {
       console.log(`Socket disconnected: ${socket.id} (${reason})`);

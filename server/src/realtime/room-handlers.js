@@ -2,6 +2,7 @@ import { findSnippetById } from "../repositories/snippet.repository.js";
 import { validateSnippetId } from "../validators/snippet.validator.js";
 
 const buildRoomName = (snippetId) => `snippet:${snippetId}`;
+const roomMembers = new Map();
 
 const toSocketError = (error) => ({
   success: false,
@@ -28,13 +29,53 @@ const acknowledge = (callback, payload) => {
   }
 };
 
-const leaveActiveRoom = (socket, reason = "leave") => {
+const getPresenceMembers = (roomId) =>
+  Array.from(roomMembers.get(roomId)?.values() || []);
+
+const addPresenceMember = (roomId, socket) => {
+  const members = roomMembers.get(roomId) || new Map();
+  const member = {
+    socketId: socket.id,
+    user: socket.data.user,
+    joinedAt: new Date().toISOString(),
+  };
+
+  members.set(socket.id, member);
+  roomMembers.set(roomId, members);
+
+  return member;
+};
+
+const removePresenceMember = (roomId, socketId) => {
+  const members = roomMembers.get(roomId);
+
+  if (!members) {
+    return;
+  }
+
+  members.delete(socketId);
+
+  if (members.size === 0) {
+    roomMembers.delete(roomId);
+  }
+};
+
+const emitPresenceUpdate = (io, roomId) => {
+  io.to(roomId).emit("presence:update", {
+    roomId,
+    members: getPresenceMembers(roomId),
+    updatedAt: new Date().toISOString(),
+  });
+};
+
+const leaveActiveRoom = (io, socket, reason = "leave") => {
   const activeRoom = socket.data.activeRoom;
 
   if (!activeRoom) {
     return null;
   }
 
+  removePresenceMember(activeRoom.id, socket.id);
   socket.leave(activeRoom.id);
   socket.data.activeRoom = null;
 
@@ -47,11 +88,12 @@ const leaveActiveRoom = (socket, reason = "leave") => {
   };
 
   socket.to(activeRoom.id).emit("room:member-left", payload);
+  emitPresenceUpdate(io, activeRoom.id);
 
   return payload;
 };
 
-export const registerRoomHandlers = (socket) => {
+export const registerRoomHandlers = (io, socket) => {
   socket.on("room:join", async (payload, callback) => {
     try {
       const snippetId = validateSnippetId(payload?.snippetId);
@@ -69,6 +111,7 @@ export const registerRoomHandlers = (socket) => {
         const existingPayload = {
           success: true,
           ...roomPayload({ roomName, snippet, socket }),
+          members: getPresenceMembers(roomName),
           alreadyJoined: true,
         };
 
@@ -76,19 +119,23 @@ export const registerRoomHandlers = (socket) => {
         return;
       }
 
-      leaveActiveRoom(socket, "switch-room");
+      leaveActiveRoom(io, socket, "switch-room");
 
       await socket.join(roomName);
+      const member = addPresenceMember(roomName, socket);
 
       const joinedPayload = {
         success: true,
         ...roomPayload({ roomName, snippet, socket }),
+        member,
+        members: getPresenceMembers(roomName),
         joinedAt: new Date().toISOString(),
       };
 
       socket.data.activeRoom = joinedPayload.room;
       socket.emit("room:joined", joinedPayload);
       socket.to(roomName).emit("room:member-joined", joinedPayload);
+      emitPresenceUpdate(io, roomName);
       acknowledge(callback, joinedPayload);
     } catch (error) {
       const errorPayload = toSocketError(error);
@@ -99,7 +146,7 @@ export const registerRoomHandlers = (socket) => {
   });
 
   socket.on("room:leave", (_payload, callback) => {
-    const leftPayload = leaveActiveRoom(socket);
+    const leftPayload = leaveActiveRoom(io, socket);
 
     if (!leftPayload) {
       acknowledge(callback, {
@@ -121,6 +168,6 @@ export const registerRoomHandlers = (socket) => {
   });
 
   socket.on("disconnecting", (reason) => {
-    leaveActiveRoom(socket, reason);
+    leaveActiveRoom(io, socket, reason);
   });
 };

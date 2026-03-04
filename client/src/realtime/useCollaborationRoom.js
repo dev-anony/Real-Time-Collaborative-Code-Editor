@@ -7,12 +7,14 @@ const createError = (message, code = "ROOM_ERROR") => ({ code, message });
 export const useCollaborationRoom = (snippetId) => {
   const { isConnected, socket, status: socketStatus } = useSocket();
   const [room, setRoom] = useState(null);
+  const [members, setMembers] = useState([]);
   const [roomStatus, setRoomStatus] = useState("idle");
   const [roomError, setRoomError] = useState(null);
 
   useEffect(() => {
     if (!snippetId) {
       setRoom(null);
+      setMembers([]);
       setRoomStatus("idle");
       setRoomError(null);
       return undefined;
@@ -20,6 +22,7 @@ export const useCollaborationRoom = (snippetId) => {
 
     if (!socket || !isConnected) {
       setRoom(null);
+      setMembers([]);
       setRoomStatus("waiting");
       setRoomError(null);
       return undefined;
@@ -33,6 +36,7 @@ export const useCollaborationRoom = (snippetId) => {
       }
 
       setRoom(payload.room);
+      setMembers(payload.members || []);
       setRoomStatus("joined");
       setRoomError(null);
     };
@@ -43,7 +47,16 @@ export const useCollaborationRoom = (snippetId) => {
       }
 
       setRoom(null);
+      setMembers([]);
       setRoomStatus("idle");
+    };
+
+    const handlePresenceUpdate = (payload) => {
+      if (!isActive || payload?.roomId !== `snippet:${snippetId}`) {
+        return;
+      }
+
+      setMembers(payload.members || []);
     };
 
     const handleError = (error) => {
@@ -52,12 +65,14 @@ export const useCollaborationRoom = (snippetId) => {
       }
 
       setRoom(null);
+      setMembers([]);
       setRoomStatus("error");
       setRoomError(error || createError("Room join failed"));
     };
 
     socket.on("room:joined", handleJoined);
     socket.on("room:left", handleLeft);
+    socket.on("presence:update", handlePresenceUpdate);
     socket.on("room:error", handleError);
 
     setRoomStatus("joining");
@@ -79,6 +94,7 @@ export const useCollaborationRoom = (snippetId) => {
       }
 
       setRoom(response.room);
+      setMembers(response.members || []);
       setRoomStatus("joined");
       setRoomError(null);
     });
@@ -87,6 +103,7 @@ export const useCollaborationRoom = (snippetId) => {
       isActive = false;
       socket.off("room:joined", handleJoined);
       socket.off("room:left", handleLeft);
+      socket.off("presence:update", handlePresenceUpdate);
       socket.off("room:error", handleError);
       socket.emit("room:leave", { snippetId });
     };
@@ -113,6 +130,7 @@ export const useCollaborationRoom = (snippetId) => {
   }, [room?.id, roomError?.message, roomStatus, snippetId, socketStatus]);
 
   return {
+    members,
     room,
     roomError,
     roomLabel,

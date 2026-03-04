@@ -39,3 +39,6 @@ origin as the API base URL without `/api`. For local development, the default is
 The Socket provider connects after authentication. The editor joins a
 collaboration room when a saved snippet is selected or created. Unsaved snippets
 do not join rooms until the first successful save gives them a database ID.
+
+Presence updates from the server keep the editor toolbar's active collaborator
+strip in sync with the current room membership.

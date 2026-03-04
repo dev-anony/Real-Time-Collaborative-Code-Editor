@@ -8,8 +8,16 @@ import { useEditorWorkspace } from "../hooks/useEditorWorkspace.js";
 import { apiRequest } from "../lib/api.js";
 import { useCollaborationRoom } from "../realtime/useCollaborationRoom.js";
 
+const getInitials = (name = "") =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "?";
+
 function EditorPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const {
     code,
     language,
@@ -27,9 +35,10 @@ function EditorPage() {
   const [isListLoading, setIsListLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const { roomLabel, roomStatus } = useCollaborationRoom(
+  const { members, roomLabel, roomStatus } = useCollaborationRoom(
     selectedSnippet?.id || null,
   );
+  const collaboratorCount = members.length;
 
   const isDirty = useMemo(() => {
     if (!selectedSnippet) {
@@ -191,6 +200,40 @@ function EditorPage() {
             />
           </div>
 
+          <div className="collaborator-strip" aria-label="Active collaborators">
+            <span className="collaborator-strip__label">
+              {collaboratorCount === 0
+                ? "No active room"
+                : `${collaboratorCount} active`}
+            </span>
+            <div className="collaborator-strip__avatars">
+              {members.slice(0, 5).map((member) => {
+                const isCurrentUser = member.user.id === user?.id;
+                const label = `${member.user.name}${
+                  isCurrentUser ? " (you)" : ""
+                }`;
+
+                return (
+                  <span
+                    className="collaborator-avatar"
+                    key={member.socketId}
+                    title={label}
+                  >
+                    {getInitials(member.user.name)}
+                  </span>
+                );
+              })}
+              {members.length > 5 ? (
+                <span
+                  className="collaborator-avatar collaborator-avatar--more"
+                  title={`${members.length - 5} more active collaborators`}
+                >
+                  +{members.length - 5}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
           <div className="editor-toolbar__controls">
             <label className="toolbar-field">
               <span>Language</span>
@@ -275,6 +318,13 @@ function EditorPage() {
             className={`editor-status__realtime editor-status__realtime--${roomStatus}`}
           >
             {roomLabel}
+          </span>
+          <span>
+            {collaboratorCount > 0
+              ? `${collaboratorCount} collaborator${
+                  collaboratorCount === 1 ? "" : "s"
+                } online`
+              : "No collaborators online"}
           </span>
           <span aria-live="polite">
             {message || (isDirty ? "Unsaved changes" : "Saved")}

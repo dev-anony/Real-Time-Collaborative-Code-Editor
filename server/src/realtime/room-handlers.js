@@ -29,6 +29,30 @@ const acknowledge = (callback, payload) => {
   }
 };
 
+const isPositiveInteger = (value) =>
+  Number.isSafeInteger(value) && value >= 1;
+
+const normalizeCursorSelection = (selection) => {
+  const normalizedSelection = {
+    startLineNumber: Number(selection?.startLineNumber),
+    startColumn: Number(selection?.startColumn),
+    endLineNumber: Number(selection?.endLineNumber),
+    endColumn: Number(selection?.endColumn),
+    positionLineNumber: Number(selection?.positionLineNumber),
+    positionColumn: Number(selection?.positionColumn),
+  };
+
+  const isValidSelection = Object.values(normalizedSelection).every(
+    isPositiveInteger,
+  );
+
+  if (!isValidSelection) {
+    return null;
+  }
+
+  return normalizedSelection;
+};
+
 const getPresenceMembers = (roomId) =>
   Array.from(roomMembers.get(roomId)?.values() || []);
 
@@ -164,6 +188,32 @@ export const registerRoomHandlers = (io, socket) => {
     acknowledge(callback, {
       success: true,
       ...leftPayload,
+    });
+  });
+
+  socket.on("cursor:selection-change", (payload) => {
+    const activeRoom = socket.data.activeRoom;
+
+    if (!activeRoom || payload?.roomId !== activeRoom.id) {
+      return;
+    }
+
+    const selection = normalizeCursorSelection(payload?.selection);
+
+    if (!selection) {
+      socket.emit("cursor:error", {
+        code: "INVALID_CURSOR_SELECTION",
+        message: "Cursor selection must include positive line and column values",
+      });
+      return;
+    }
+
+    socket.to(activeRoom.id).emit("cursor:selection-update", {
+      roomId: activeRoom.id,
+      socketId: socket.id,
+      user: socket.data.user,
+      selection,
+      updatedAt: new Date().toISOString(),
     });
   });
 

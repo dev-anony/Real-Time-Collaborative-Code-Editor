@@ -1,5 +1,5 @@
 import Editor from "@monaco-editor/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "../auth/AuthContext.jsx";
 import LoadingScreen from "../components/LoadingScreen.jsx";
@@ -15,6 +15,16 @@ const getInitials = (name = "") =>
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("") || "?";
+
+const toCursorSelectionPayload = (selection) => ({
+  startLineNumber:
+    selection.startLineNumber ?? selection.selectionStartLineNumber,
+  startColumn: selection.startColumn ?? selection.selectionStartColumn,
+  endLineNumber: selection.endLineNumber ?? selection.positionLineNumber,
+  endColumn: selection.endColumn ?? selection.positionColumn,
+  positionLineNumber: selection.positionLineNumber,
+  positionColumn: selection.positionColumn,
+});
 
 function EditorPage() {
   const { token, user } = useAuth();
@@ -35,10 +45,11 @@ function EditorPage() {
   const [isListLoading, setIsListLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const { members, roomLabel, roomStatus } = useCollaborationRoom(
-    selectedSnippet?.id || null,
-  );
+  const { members, roomLabel, roomStatus, sendCursorSelection } =
+    useCollaborationRoom(selectedSnippet?.id || null);
   const collaboratorCount = members.length;
+  const selectionSubscriptionRef = useRef(null);
+  const sendCursorSelectionRef = useRef(sendCursorSelection);
 
   const isDirty = useMemo(() => {
     if (!selectedSnippet) {
@@ -70,6 +81,28 @@ function EditorPage() {
 
     loadSnippetList();
   }, [refreshSnippets]);
+
+  useEffect(() => {
+    sendCursorSelectionRef.current = sendCursorSelection;
+  }, [sendCursorSelection]);
+
+  useEffect(
+    () => () => {
+      selectionSubscriptionRef.current?.dispose();
+    },
+    [],
+  );
+
+  const handleEditorMount = useCallback((editor) => {
+    selectionSubscriptionRef.current?.dispose();
+    selectionSubscriptionRef.current = editor.onDidChangeCursorSelection(
+      (event) => {
+        sendCursorSelectionRef.current(
+          toCursorSelectionPayload(event.selection),
+        );
+      },
+    );
+  }, []);
 
   const startNewSnippet = () => {
     setSelectedSnippet(null);
@@ -307,6 +340,7 @@ function EditorPage() {
             path={`untitled.${language.extension}`}
             theme={theme}
             value={code}
+            onMount={handleEditorMount}
             onChange={updateCode}
           />
         </section>

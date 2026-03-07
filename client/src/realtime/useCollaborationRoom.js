@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useSocket } from "./SocketContext.jsx";
 
@@ -129,11 +129,26 @@ export const useCollaborationRoom = (snippetId) => {
     return `Realtime ${roomStatus}`;
   }, [room?.id, roomError?.message, roomStatus, snippetId, socketStatus]);
 
+  const sendCursorSelection = useCallback(
+    (selection) => {
+      if (!socket || roomStatus !== "joined" || !room?.id || !selection) {
+        return;
+      }
+
+      socket.volatile.emit("cursor:selection-change", {
+        roomId: room.id,
+        selection,
+      });
+    },
+    [room?.id, roomStatus, socket],
+  );
+
   return {
     members,
     room,
     roomError,
     roomLabel,
     roomStatus,
+    sendCursorSelection,
   };
 };

@@ -63,11 +63,15 @@ Room lifecycle events:
 - `room:member-left` tells existing room members another socket left.
 - `room:error` reports invalid room requests.
 - `presence:update` broadcasts the current room member list.
+- `cursor:selection-change` accepts the sender's active Monaco selection.
+- `cursor:selection-update` broadcasts that selection to other room members.
+- `cursor:error` reports invalid cursor payloads.
 
 Room joins are guarded by snippet ownership, so a user can only join a room for
 a snippet returned by their authenticated snippet API. The current presence
 payload includes the room id, socket ids, public user details, and member join
-timestamps. Cursors and document operations are added in later Phase 2 commits.
+timestamps. Cursor selection updates are volatile and scoped to the sender's
+active room. Document operations are added in later Phase 2 commits.
 
 ## Scripts
 

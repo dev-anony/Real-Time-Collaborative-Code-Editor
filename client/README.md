@@ -42,3 +42,7 @@ do not join rooms until the first successful save gives them a database ID.
 
 Presence updates from the server keep the editor toolbar's active collaborator
 strip in sync with the current room membership.
+
+Monaco selection changes are emitted as volatile `cursor:selection-change`
+events for the active room. Rendering remote cursor decorations is handled in a
+later Phase 2 commit.

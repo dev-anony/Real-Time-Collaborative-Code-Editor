@@ -26,6 +26,40 @@ const toCursorSelectionPayload = (selection) => ({
   positionColumn: selection.positionColumn,
 });
 
+const toRemoteCursorDecorations = (monaco, cursor) => {
+  const { selection, user } = cursor;
+  const hoverMessage = {
+    value: `**${user.name}**`,
+  };
+
+  return [
+    {
+      range: new monaco.Range(
+        selection.startLineNumber,
+        selection.startColumn,
+        selection.endLineNumber,
+        selection.endColumn,
+      ),
+      options: {
+        className: "remote-cursor-selection",
+        hoverMessage,
+      },
+    },
+    {
+      range: new monaco.Range(
+        selection.positionLineNumber,
+        selection.positionColumn,
+        selection.positionLineNumber,
+        selection.positionColumn,
+      ),
+      options: {
+        afterContentClassName: "remote-cursor-caret",
+        hoverMessage,
+      },
+    },
+  ];
+};
+
 function EditorPage() {
   const { token, user } = useAuth();
   const {
@@ -45,9 +79,12 @@ function EditorPage() {
   const [isListLoading, setIsListLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const { members, roomLabel, roomStatus, sendCursorSelection } =
+  const { members, remoteCursors, roomLabel, roomStatus, sendCursorSelection } =
     useCollaborationRoom(selectedSnippet?.id || null);
   const collaboratorCount = members.length;
+  const editorRef = useRef(null);
+  const monacoRef = useRef(null);
+  const remoteCursorDecorationIdsRef = useRef([]);
   const selectionSubscriptionRef = useRef(null);
   const sendCursorSelectionRef = useRef(sendCursorSelection);
 
@@ -88,12 +125,36 @@ function EditorPage() {
 
   useEffect(
     () => () => {
+      editorRef.current?.deltaDecorations(
+        remoteCursorDecorationIdsRef.current,
+        [],
+      );
       selectionSubscriptionRef.current?.dispose();
     },
     [],
   );
 
-  const handleEditorMount = useCallback((editor) => {
+  useEffect(() => {
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+
+    if (!editor || !monaco) {
+      return;
+    }
+
+    const decorations = remoteCursors.flatMap((cursor) =>
+      toRemoteCursorDecorations(monaco, cursor),
+    );
+
+    remoteCursorDecorationIdsRef.current = editor.deltaDecorations(
+      remoteCursorDecorationIdsRef.current,
+      decorations,
+    );
+  }, [remoteCursors]);
+
+  const handleEditorMount = useCallback((editor, monaco) => {
+    editorRef.current = editor;
+    monacoRef.current = monaco;
     selectionSubscriptionRef.current?.dispose();
     selectionSubscriptionRef.current = editor.onDidChangeCursorSelection(
       (event) => {

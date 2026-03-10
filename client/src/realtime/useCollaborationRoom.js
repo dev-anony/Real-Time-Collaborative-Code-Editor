@@ -8,6 +8,7 @@ export const useCollaborationRoom = (snippetId) => {
   const { isConnected, socket, status: socketStatus } = useSocket();
   const [room, setRoom] = useState(null);
   const [members, setMembers] = useState([]);
+  const [remoteCursors, setRemoteCursors] = useState([]);
   const [roomStatus, setRoomStatus] = useState("idle");
   const [roomError, setRoomError] = useState(null);
 
@@ -15,6 +16,7 @@ export const useCollaborationRoom = (snippetId) => {
     if (!snippetId) {
       setRoom(null);
       setMembers([]);
+      setRemoteCursors([]);
       setRoomStatus("idle");
       setRoomError(null);
       return undefined;
@@ -23,6 +25,7 @@ export const useCollaborationRoom = (snippetId) => {
     if (!socket || !isConnected) {
       setRoom(null);
       setMembers([]);
+      setRemoteCursors([]);
       setRoomStatus("waiting");
       setRoomError(null);
       return undefined;
@@ -37,6 +40,7 @@ export const useCollaborationRoom = (snippetId) => {
 
       setRoom(payload.room);
       setMembers(payload.members || []);
+      setRemoteCursors([]);
       setRoomStatus("joined");
       setRoomError(null);
     };
@@ -48,6 +52,7 @@ export const useCollaborationRoom = (snippetId) => {
 
       setRoom(null);
       setMembers([]);
+      setRemoteCursors([]);
       setRoomStatus("idle");
     };
 
@@ -56,7 +61,35 @@ export const useCollaborationRoom = (snippetId) => {
         return;
       }
 
-      setMembers(payload.members || []);
+      const nextMembers = payload.members || [];
+      const activeSocketIds = new Set(
+        nextMembers.map((member) => member.socketId),
+      );
+
+      setMembers(nextMembers);
+      setRemoteCursors((current) =>
+        current.filter((cursor) => activeSocketIds.has(cursor.socketId)),
+      );
+    };
+
+    const handleCursorUpdate = (payload) => {
+      if (!isActive || payload?.roomId !== `snippet:${snippetId}`) {
+        return;
+      }
+
+      setRemoteCursors((current) => {
+        const nextCursor = {
+          socketId: payload.socketId,
+          user: payload.user,
+          selection: payload.selection,
+          updatedAt: payload.updatedAt,
+        };
+
+        return [
+          ...current.filter((cursor) => cursor.socketId !== payload.socketId),
+          nextCursor,
+        ];
+      });
     };
 
     const handleError = (error) => {
@@ -66,6 +99,7 @@ export const useCollaborationRoom = (snippetId) => {
 
       setRoom(null);
       setMembers([]);
+      setRemoteCursors([]);
       setRoomStatus("error");
       setRoomError(error || createError("Room join failed"));
     };
@@ -73,6 +107,7 @@ export const useCollaborationRoom = (snippetId) => {
     socket.on("room:joined", handleJoined);
     socket.on("room:left", handleLeft);
     socket.on("presence:update", handlePresenceUpdate);
+    socket.on("cursor:selection-update", handleCursorUpdate);
     socket.on("room:error", handleError);
 
     setRoomStatus("joining");
@@ -95,6 +130,7 @@ export const useCollaborationRoom = (snippetId) => {
 
       setRoom(response.room);
       setMembers(response.members || []);
+      setRemoteCursors([]);
       setRoomStatus("joined");
       setRoomError(null);
     });
@@ -104,6 +140,7 @@ export const useCollaborationRoom = (snippetId) => {
       socket.off("room:joined", handleJoined);
       socket.off("room:left", handleLeft);
       socket.off("presence:update", handlePresenceUpdate);
+      socket.off("cursor:selection-update", handleCursorUpdate);
       socket.off("room:error", handleError);
       socket.emit("room:leave", { snippetId });
     };
@@ -145,6 +182,7 @@ export const useCollaborationRoom = (snippetId) => {
 
   return {
     members,
+    remoteCursors,
     room,
     roomError,
     roomLabel,

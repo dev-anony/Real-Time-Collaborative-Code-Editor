@@ -1,16 +1,16 @@
 # System Design
 
-This document describes the current Phase 1 architecture and the intended
-direction for collaboration, execution, caching, and analytics in later phases.
+This document describes the current architecture and the intended direction for
+execution, caching, scaling, and analytics in later phases.
 
-## Current Phase 1 architecture
+## Current architecture
 
 ```text
 Browser
   |
-  | React + Monaco Editor
+  | React + Monaco Editor + Socket.IO client
   v
-Express API
+Express API + Socket.IO server
   |
   | mysql2 connection pool
   v
@@ -27,6 +27,11 @@ The client is a React/Vite application. It owns:
 - protected editor access
 - Monaco Editor rendering
 - snippet list, dirty state, save, load, update, and delete interactions
+- authenticated Socket.IO connection state
+- active collaboration room state
+- active collaborator display
+- remote cursor rendering with Monaco decorations
+- basic remote text operation application with echo suppression
 
 The client talks to the API through a small `apiRequest` helper that centralizes
 JSON parsing, error handling, and bearer-token forwarding.
@@ -36,13 +41,18 @@ JSON parsing, error handling, and bearer-token forwarding.
 The server is an Express application organized around routes, controllers,
 validators, repositories, middleware, and config modules.
 
-The Phase 1 API exposes:
+The API exposes:
 
 - health checks
 - account registration
 - login
 - authenticated user lookup
 - authenticated snippet CRUD
+- authenticated Socket.IO handshakes
+- snippet room join/leave lifecycle
+- room presence broadcasts
+- cursor selection relays
+- server-ordered document operation relays
 
 Validation is deliberately kept close to request boundaries. Repositories own
 SQL details, while controllers coordinate validation, authentication context, and
@@ -73,6 +83,10 @@ Authorization: Bearer <token>
 Protected API routes verify the token, attach the authenticated user to the
 request, and reject missing or invalid credentials.
 
+Socket connections use the same JWT. The browser sends it in the Socket.IO
+handshake `auth.token` field. The server verifies it, loads the public user, and
+stores that user on `socket.data.user`.
+
 ## Phase 1 request flow
 
 ```text
@@ -95,35 +109,124 @@ Save snippet
   -> client refreshes sidebar state
 ```
 
-## Planned Phase 2 collaboration design
+## Current Phase 2 collaboration design
 
-Phase 2 introduces Socket.IO rooms and a simple Operational Transformation (OT)
-model. The goal is not to build a production-grade Google Docs clone; the goal
-is to show a correct, explainable collaboration core.
+Phase 2 introduces authenticated Socket.IO collaboration around saved snippets.
+The goal is not to build a production-grade Google Docs clone; the goal is to
+show a correct, explainable collaboration core that can later grow into OT and
+Redis-backed scaling.
 
 ### Room lifecycle
 
-Each editor session will map to one Socket.IO room:
+Each saved snippet maps to one Socket.IO room:
 
 ```text
 client connects
   -> authenticates socket with JWT
-  -> joins room by session/snippet id
-  -> receives latest document snapshot and version
-  -> broadcasts presence to peers
+  -> selects or saves a snippet
+  -> emits room:join with snippet id
+  -> server verifies snippet ownership
+  -> socket joins snippet:<id>
+  -> server returns room metadata, members, and version
+  -> server broadcasts presence updates
 ```
 
-The room state should track:
+The in-memory room state tracks:
 
-- document text
 - current document version
 - connected users
 - cursor and selection metadata
-- recent operations needed for transformation
+- recent operations on the client side for application/echo suppression
 
-### Operation shape
+Room joins are ownership-checked with MySQL. A user can only join a room for a
+snippet they own.
 
-A simple operation can be represented as:
+### Presence flow
+
+The server stores room membership in memory by room id and socket id.
+
+```text
+room:join
+  -> add member
+  -> emit room:joined to the joining socket
+  -> emit room:member-joined to existing members
+  -> emit presence:update to the whole room
+
+room:leave/disconnect
+  -> remove member
+  -> emit room:member-left to remaining members
+  -> emit presence:update to the whole room
+```
+
+The client displays active collaborators in the editor toolbar with initials and
+tooltips.
+
+### Cursor flow
+
+Monaco cursor and selection changes are sent as volatile socket events:
+
+```json
+{
+  "roomId": "snippet:42",
+  "selection": {
+    "startLineNumber": 3,
+    "startColumn": 1,
+    "endLineNumber": 3,
+    "endColumn": 8,
+    "positionLineNumber": 3,
+    "positionColumn": 8
+  }
+}
+```
+
+The server validates the line and column values, then broadcasts
+`cursor:selection-update` to every other socket in the same room. The client
+renders remote selections and carets as Monaco decorations.
+
+### Document operation flow
+
+Local Monaco content changes are converted into a compact operation payload:
+
+```json
+{
+  "roomId": "snippet:42",
+  "baseVersion": 7,
+  "changes": [
+    {
+      "range": {
+        "startLineNumber": 4,
+        "startColumn": 10,
+        "endLineNumber": 4,
+        "endColumn": 10
+      },
+      "rangeLength": 0,
+      "rangeOffset": 82,
+      "text": "const "
+    }
+  ]
+}
+```
+
+The server validates the Monaco ranges, assigns the next room version, creates an
+operation id, acknowledges the sender, and broadcasts `document:operation` to
+other room members.
+
+Remote clients apply the operation with Monaco `executeEdits`. While applying a
+remote edit, the editor suppresses local echo so the same operation does not
+bounce back to the server.
+
+### Current collaboration limits
+
+- Room membership and room versions are in memory.
+- Collaboration state disappears when the server restarts.
+- The server orders operations but does not transform concurrent edits yet.
+- MySQL is only updated when the user explicitly saves the snippet.
+- There is no durable operation history table yet.
+
+## Planned Operational Transformation design
+
+The current operation event is intentionally shaped so OT can be added without
+rewriting the socket contract. A future OT operation can be represented as:
 
 ```json
 {
@@ -150,9 +253,9 @@ Example:
 - The server shifts User B's delete position to account for User A's insert
   before applying and broadcasting it.
 
-For Phase 2, the server can be the authority. Clients send operations, the
-server transforms and accepts them, then broadcasts accepted operations with the
-new version number.
+The server should remain the authority. Clients send operations, the server
+transforms and accepts them, then broadcasts accepted operations with the new
+version number.
 
 ## Planned Redis and scaling design
 

@@ -197,20 +197,23 @@ function EditorPage() {
 
       appliedRemoteOperationIdsRef.current.add(operation.operationId);
       isApplyingRemoteOperationRef.current = true;
-      editor.executeEdits(
-        `remote:${operation.socketId}`,
-        operation.changes.map((change) => ({
-          range: new monaco.Range(
-            change.range.startLineNumber,
-            change.range.startColumn,
-            change.range.endLineNumber,
-            change.range.endColumn,
-          ),
-          text: change.text,
-          forceMoveMarkers: true,
-        })),
-      );
-      isApplyingRemoteOperationRef.current = false;
+      try {
+        editor.executeEdits(
+          `remote:${operation.socketId}`,
+          operation.changes.map((change) => ({
+            range: new monaco.Range(
+              change.range.startLineNumber,
+              change.range.startColumn,
+              change.range.endLineNumber,
+              change.range.endColumn,
+            ),
+            text: change.text,
+            forceMoveMarkers: true,
+          })),
+        );
+      } finally {
+        isApplyingRemoteOperationRef.current = false;
+      }
       updateCode(editor.getValue());
     }
   }, [remoteOperations, updateCode]);

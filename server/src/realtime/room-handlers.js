@@ -174,13 +174,13 @@ export const registerRoomHandlers = (io, socket) => {
       const roomName = buildRoomName(snippet.id);
 
       if (socket.data.activeRoom?.id === roomName) {
-      const existingPayload = {
-        success: true,
-        ...roomPayload({ roomName, snippet, socket }),
-        members: getPresenceMembers(roomName),
-        version: getRoomVersion(roomName),
-        alreadyJoined: true,
-      };
+        const existingPayload = {
+          success: true,
+          ...roomPayload({ roomName, snippet, socket }),
+          members: getPresenceMembers(roomName),
+          version: getRoomVersion(roomName),
+          alreadyJoined: true,
+        };
 
         acknowledge(callback, existingPayload);
         return;

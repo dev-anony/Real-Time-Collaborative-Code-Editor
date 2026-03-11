@@ -9,6 +9,8 @@ export const useCollaborationRoom = (snippetId) => {
   const [room, setRoom] = useState(null);
   const [members, setMembers] = useState([]);
   const [remoteCursors, setRemoteCursors] = useState([]);
+  const [remoteOperations, setRemoteOperations] = useState([]);
+  const [version, setVersion] = useState(0);
   const [roomStatus, setRoomStatus] = useState("idle");
   const [roomError, setRoomError] = useState(null);
 
@@ -17,6 +19,8 @@ export const useCollaborationRoom = (snippetId) => {
       setRoom(null);
       setMembers([]);
       setRemoteCursors([]);
+      setRemoteOperations([]);
+      setVersion(0);
       setRoomStatus("idle");
       setRoomError(null);
       return undefined;
@@ -26,6 +30,8 @@ export const useCollaborationRoom = (snippetId) => {
       setRoom(null);
       setMembers([]);
       setRemoteCursors([]);
+      setRemoteOperations([]);
+      setVersion(0);
       setRoomStatus("waiting");
       setRoomError(null);
       return undefined;
@@ -41,6 +47,8 @@ export const useCollaborationRoom = (snippetId) => {
       setRoom(payload.room);
       setMembers(payload.members || []);
       setRemoteCursors([]);
+      setRemoteOperations([]);
+      setVersion(payload.version || 0);
       setRoomStatus("joined");
       setRoomError(null);
     };
@@ -53,6 +61,8 @@ export const useCollaborationRoom = (snippetId) => {
       setRoom(null);
       setMembers([]);
       setRemoteCursors([]);
+      setRemoteOperations([]);
+      setVersion(0);
       setRoomStatus("idle");
     };
 
@@ -92,6 +102,15 @@ export const useCollaborationRoom = (snippetId) => {
       });
     };
 
+    const handleDocumentOperation = (payload) => {
+      if (!isActive || payload?.roomId !== `snippet:${snippetId}`) {
+        return;
+      }
+
+      setVersion(payload.version || 0);
+      setRemoteOperations((current) => [...current.slice(-24), payload]);
+    };
+
     const handleError = (error) => {
       if (!isActive) {
         return;
@@ -100,6 +119,8 @@ export const useCollaborationRoom = (snippetId) => {
       setRoom(null);
       setMembers([]);
       setRemoteCursors([]);
+      setRemoteOperations([]);
+      setVersion(0);
       setRoomStatus("error");
       setRoomError(error || createError("Room join failed"));
     };
@@ -108,6 +129,7 @@ export const useCollaborationRoom = (snippetId) => {
     socket.on("room:left", handleLeft);
     socket.on("presence:update", handlePresenceUpdate);
     socket.on("cursor:selection-update", handleCursorUpdate);
+    socket.on("document:operation", handleDocumentOperation);
     socket.on("room:error", handleError);
 
     setRoomStatus("joining");
@@ -131,6 +153,8 @@ export const useCollaborationRoom = (snippetId) => {
       setRoom(response.room);
       setMembers(response.members || []);
       setRemoteCursors([]);
+      setRemoteOperations([]);
+      setVersion(response.version || 0);
       setRoomStatus("joined");
       setRoomError(null);
     });
@@ -141,6 +165,7 @@ export const useCollaborationRoom = (snippetId) => {
       socket.off("room:left", handleLeft);
       socket.off("presence:update", handlePresenceUpdate);
       socket.off("cursor:selection-update", handleCursorUpdate);
+      socket.off("document:operation", handleDocumentOperation);
       socket.off("room:error", handleError);
       socket.emit("room:leave", { snippetId });
     };
@@ -180,13 +205,51 @@ export const useCollaborationRoom = (snippetId) => {
     [room?.id, roomStatus, socket],
   );
 
+  const sendDocumentOperation = useCallback(
+    (changes) => {
+      if (!socket || roomStatus !== "joined" || !room?.id || !changes?.length) {
+        return;
+      }
+
+      socket.timeout(5000).emit(
+        "document:operation",
+        {
+          roomId: room.id,
+          baseVersion: version,
+          changes,
+        },
+        (error, response) => {
+          if (error) {
+            setRoomError(
+              createError("Document operation timed out", "OPERATION_TIMEOUT"),
+            );
+            return;
+          }
+
+          if (!response?.success) {
+            setRoomError(
+              response?.error || createError("Document operation failed"),
+            );
+            return;
+          }
+
+          setVersion(response.version || version);
+        },
+      );
+    },
+    [room?.id, roomStatus, socket, version],
+  );
+
   return {
     members,
     remoteCursors,
+    remoteOperations,
     room,
     roomError,
     roomLabel,
     roomStatus,
     sendCursorSelection,
+    sendDocumentOperation,
+    version,
   };
 };

@@ -3,6 +3,7 @@ import { validateSnippetId } from "../validators/snippet.validator.js";
 
 const buildRoomName = (snippetId) => `snippet:${snippetId}`;
 const roomMembers = new Map();
+const roomVersions = new Map();
 
 const toSocketError = (error) => ({
   success: false,
@@ -29,8 +30,21 @@ const acknowledge = (callback, payload) => {
   }
 };
 
+const getRoomVersion = (roomId) => roomVersions.get(roomId) || 0;
+
+const incrementRoomVersion = (roomId) => {
+  const nextVersion = getRoomVersion(roomId) + 1;
+
+  roomVersions.set(roomId, nextVersion);
+
+  return nextVersion;
+};
+
 const isPositiveInteger = (value) =>
   Number.isSafeInteger(value) && value >= 1;
+
+const isNonNegativeInteger = (value) =>
+  Number.isSafeInteger(value) && value >= 0;
 
 const normalizeCursorSelection = (selection) => {
   const normalizedSelection = {
@@ -51,6 +65,33 @@ const normalizeCursorSelection = (selection) => {
   }
 
   return normalizedSelection;
+};
+
+const normalizeTextOperation = (operation) => {
+  const range = {
+    startLineNumber: Number(operation?.range?.startLineNumber),
+    startColumn: Number(operation?.range?.startColumn),
+    endLineNumber: Number(operation?.range?.endLineNumber),
+    endColumn: Number(operation?.range?.endColumn),
+  };
+  const text = typeof operation?.text === "string" ? operation.text : null;
+  const rangeLength = Number(operation?.rangeLength);
+  const rangeOffset = Number(operation?.rangeOffset);
+
+  const isValidRange = Object.values(range).every(isPositiveInteger);
+  const isValidOffsets =
+    isNonNegativeInteger(rangeLength) && isNonNegativeInteger(rangeOffset);
+
+  if (!isValidRange || !isValidOffsets || text === null) {
+    return null;
+  }
+
+  return {
+    range,
+    rangeLength,
+    rangeOffset,
+    text,
+  };
 };
 
 const getPresenceMembers = (roomId) =>
@@ -81,6 +122,7 @@ const removePresenceMember = (roomId, socketId) => {
 
   if (members.size === 0) {
     roomMembers.delete(roomId);
+    roomVersions.delete(roomId);
   }
 };
 
@@ -132,12 +174,13 @@ export const registerRoomHandlers = (io, socket) => {
       const roomName = buildRoomName(snippet.id);
 
       if (socket.data.activeRoom?.id === roomName) {
-        const existingPayload = {
-          success: true,
-          ...roomPayload({ roomName, snippet, socket }),
-          members: getPresenceMembers(roomName),
-          alreadyJoined: true,
-        };
+      const existingPayload = {
+        success: true,
+        ...roomPayload({ roomName, snippet, socket }),
+        members: getPresenceMembers(roomName),
+        version: getRoomVersion(roomName),
+        alreadyJoined: true,
+      };
 
         acknowledge(callback, existingPayload);
         return;
@@ -153,6 +196,7 @@ export const registerRoomHandlers = (io, socket) => {
         ...roomPayload({ roomName, snippet, socket }),
         member,
         members: getPresenceMembers(roomName),
+        version: getRoomVersion(roomName),
         joinedAt: new Date().toISOString(),
       };
 
@@ -214,6 +258,63 @@ export const registerRoomHandlers = (io, socket) => {
       user: socket.data.user,
       selection,
       updatedAt: new Date().toISOString(),
+    });
+  });
+
+  socket.on("document:operation", (payload, callback) => {
+    const activeRoom = socket.data.activeRoom;
+
+    if (!activeRoom || payload?.roomId !== activeRoom.id) {
+      acknowledge(callback, {
+        success: false,
+        error: {
+          code: "ROOM_REQUIRED",
+          message: "Join a collaboration room before sending operations",
+        },
+      });
+      return;
+    }
+
+    const changes = Array.isArray(payload?.changes)
+      ? payload.changes.map(normalizeTextOperation)
+      : [];
+
+    if (changes.length === 0 || changes.some((change) => change === null)) {
+      const error = {
+        code: "INVALID_DOCUMENT_OPERATION",
+        message: "Document operation changes must include Monaco ranges",
+      };
+
+      socket.emit("document:error", error);
+      acknowledge(callback, {
+        success: false,
+        error,
+      });
+      return;
+    }
+
+    const baseVersion = Number(payload?.baseVersion);
+    const currentVersion = getRoomVersion(activeRoom.id);
+    const nextVersion = incrementRoomVersion(activeRoom.id);
+    const operationId = `${socket.id}:${nextVersion}`;
+    const operationPayload = {
+      roomId: activeRoom.id,
+      operationId,
+      socketId: socket.id,
+      user: socket.data.user,
+      baseVersion: isNonNegativeInteger(baseVersion)
+        ? baseVersion
+        : currentVersion,
+      version: nextVersion,
+      changes,
+      createdAt: new Date().toISOString(),
+    };
+
+    socket.to(activeRoom.id).emit("document:operation", operationPayload);
+    acknowledge(callback, {
+      success: true,
+      operationId,
+      version: nextVersion,
     });
   });
 

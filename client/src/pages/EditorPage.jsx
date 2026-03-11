@@ -26,6 +26,19 @@ const toCursorSelectionPayload = (selection) => ({
   positionColumn: selection.positionColumn,
 });
 
+const toDocumentOperationChanges = (changes) =>
+  changes.map((change) => ({
+    range: {
+      startLineNumber: change.range.startLineNumber,
+      startColumn: change.range.startColumn,
+      endLineNumber: change.range.endLineNumber,
+      endColumn: change.range.endColumn,
+    },
+    rangeLength: change.rangeLength,
+    rangeOffset: change.rangeOffset,
+    text: change.text,
+  }));
+
 const toRemoteCursorDecorations = (monaco, cursor) => {
   const { selection, user } = cursor;
   const hoverMessage = {
@@ -79,14 +92,26 @@ function EditorPage() {
   const [isListLoading, setIsListLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const { members, remoteCursors, roomLabel, roomStatus, sendCursorSelection } =
-    useCollaborationRoom(selectedSnippet?.id || null);
+  const {
+    members,
+    remoteCursors,
+    remoteOperations,
+    roomLabel,
+    roomStatus,
+    sendCursorSelection,
+    sendDocumentOperation,
+    version,
+  } = useCollaborationRoom(selectedSnippet?.id || null);
   const collaboratorCount = members.length;
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const remoteCursorDecorationIdsRef = useRef([]);
+  const contentChangeSubscriptionRef = useRef(null);
+  const isApplyingRemoteOperationRef = useRef(false);
+  const appliedRemoteOperationIdsRef = useRef(new Set());
   const selectionSubscriptionRef = useRef(null);
   const sendCursorSelectionRef = useRef(sendCursorSelection);
+  const sendDocumentOperationRef = useRef(sendDocumentOperation);
 
   const isDirty = useMemo(() => {
     if (!selectedSnippet) {
@@ -123,12 +148,17 @@ function EditorPage() {
     sendCursorSelectionRef.current = sendCursorSelection;
   }, [sendCursorSelection]);
 
+  useEffect(() => {
+    sendDocumentOperationRef.current = sendDocumentOperation;
+  }, [sendDocumentOperation]);
+
   useEffect(
     () => () => {
       editorRef.current?.deltaDecorations(
         remoteCursorDecorationIdsRef.current,
         [],
       );
+      contentChangeSubscriptionRef.current?.dispose();
       selectionSubscriptionRef.current?.dispose();
     },
     [],
@@ -152,10 +182,55 @@ function EditorPage() {
     );
   }, [remoteCursors]);
 
+  useEffect(() => {
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+
+    if (!editor || !monaco) {
+      return;
+    }
+
+    for (const operation of remoteOperations) {
+      if (appliedRemoteOperationIdsRef.current.has(operation.operationId)) {
+        continue;
+      }
+
+      appliedRemoteOperationIdsRef.current.add(operation.operationId);
+      isApplyingRemoteOperationRef.current = true;
+      editor.executeEdits(
+        `remote:${operation.socketId}`,
+        operation.changes.map((change) => ({
+          range: new monaco.Range(
+            change.range.startLineNumber,
+            change.range.startColumn,
+            change.range.endLineNumber,
+            change.range.endColumn,
+          ),
+          text: change.text,
+          forceMoveMarkers: true,
+        })),
+      );
+      isApplyingRemoteOperationRef.current = false;
+      updateCode(editor.getValue());
+    }
+  }, [remoteOperations, updateCode]);
+
   const handleEditorMount = useCallback((editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
+    contentChangeSubscriptionRef.current?.dispose();
     selectionSubscriptionRef.current?.dispose();
+    contentChangeSubscriptionRef.current = editor.onDidChangeModelContent(
+      (event) => {
+        if (isApplyingRemoteOperationRef.current) {
+          return;
+        }
+
+        sendDocumentOperationRef.current(
+          toDocumentOperationChanges(event.changes),
+        );
+      },
+    );
     selectionSubscriptionRef.current = editor.onDidChangeCursorSelection(
       (event) => {
         sendCursorSelectionRef.current(
@@ -414,6 +489,7 @@ function EditorPage() {
           >
             {roomLabel}
           </span>
+          <span>Doc v{version}</span>
           <span>
             {collaboratorCount > 0
               ? `${collaboratorCount} collaborator${

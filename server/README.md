@@ -66,12 +66,19 @@ Room lifecycle events:
 - `cursor:selection-change` accepts the sender's active Monaco selection.
 - `cursor:selection-update` broadcasts that selection to other room members.
 - `cursor:error` reports invalid cursor payloads.
+- `document:operation` accepts Monaco text changes for the active room.
+- `document:error` reports invalid document operation payloads.
 
 Room joins are guarded by snippet ownership, so a user can only join a room for
 a snippet returned by their authenticated snippet API. The current presence
 payload includes the room id, socket ids, public user details, and member join
 timestamps. Cursor selection updates are volatile and scoped to the sender's
-active room. Document operations are added in later Phase 2 commits.
+active room.
+
+Document operations use a simple server-ordered version counter per active room.
+Each accepted operation receives an operation id and the next room version before
+it is broadcast to peers. This is the foundation for the later OT transform
+logic; this commit does not yet transform concurrent edits.
 
 ## Scripts
 

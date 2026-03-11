@@ -46,3 +46,7 @@ strip in sync with the current room membership.
 Monaco selection changes are emitted as volatile `cursor:selection-change`
 events for the active room. Incoming `cursor:selection-update` events render as
 remote caret and selection decorations inside Monaco.
+
+Local Monaco text changes are emitted as `document:operation` events with the
+current room version. Accepted remote operations are applied back into Monaco
+with echo suppression so they do not bounce back to the server.

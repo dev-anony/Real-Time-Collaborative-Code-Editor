@@ -36,4 +36,32 @@ export const env = Object.freeze({
     issuer: process.env.JWT_ISSUER || "collaborative-editor-api",
     audience: process.env.JWT_AUDIENCE || "collaborative-editor-client",
   }),
+  execution: Object.freeze({
+    workDir: process.env.EXECUTION_WORK_DIR || ".runner",
+    timeoutMs: parseInteger(
+      "EXECUTION_TIMEOUT_MS",
+      process.env.EXECUTION_TIMEOUT_MS || "3000",
+      { min: 100, max: 30000 },
+    ),
+    memoryLimitMb: parseInteger(
+      "EXECUTION_MEMORY_LIMIT_MB",
+      process.env.EXECUTION_MEMORY_LIMIT_MB || "128",
+      { min: 16, max: 1024 },
+    ),
+    maxOutputBytes: parseInteger(
+      "EXECUTION_MAX_OUTPUT_BYTES",
+      process.env.EXECUTION_MAX_OUTPUT_BYTES || "20000",
+      { min: 1024, max: 1048576 },
+    ),
+    maxCodeBytes: parseInteger(
+      "EXECUTION_MAX_CODE_BYTES",
+      process.env.EXECUTION_MAX_CODE_BYTES || "50000",
+      { min: 100, max: 1048576 },
+    ),
+    binaries: Object.freeze({
+      node: process.env.EXECUTION_NODE_BIN || "node",
+      python: process.env.EXECUTION_PYTHON_BIN || "python",
+      cppCompiler: process.env.EXECUTION_CPP_COMPILER || "g++",
+    }),
+  }),
 });

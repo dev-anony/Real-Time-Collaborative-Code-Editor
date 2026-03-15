@@ -86,6 +86,25 @@ logic; this commit does not yet transform concurrent edits.
 - `npm run dev --workspace server` starts the API with file watching.
 - `npm run start --workspace server` starts the API with Node.js.
 
+## Execution configuration
+
+Phase 3 introduces a local code execution runner. The first step is only the
+configuration surface; no user code is executed yet.
+
+Environment variables:
+
+- `EXECUTION_WORK_DIR` sets the local scratch directory for runner files.
+- `EXECUTION_TIMEOUT_MS` limits how long a submitted program may run.
+- `EXECUTION_MEMORY_LIMIT_MB` records the intended memory limit for runner
+  processes.
+- `EXECUTION_MAX_OUTPUT_BYTES` limits captured stdout/stderr.
+- `EXECUTION_MAX_CODE_BYTES` limits submitted source size.
+- `EXECUTION_NODE_BIN`, `EXECUTION_PYTHON_BIN`, and `EXECUTION_CPP_COMPILER`
+  point to local language binaries.
+
+This no-Docker runner is suitable for a local learning/demo workflow only.
+Production execution should use stronger process isolation.
+
 ## Database setup
 
 Create the database named by `DB_NAME`, configure the `DB_*` environment

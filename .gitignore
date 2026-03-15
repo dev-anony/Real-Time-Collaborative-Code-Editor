@@ -21,6 +21,8 @@ pnpm-debug.log*
 # Runtime files
 *.pid
 *.pid.lock
+.runner/
+server/.runner/
 
 # Editor and operating-system files
 .vscode/

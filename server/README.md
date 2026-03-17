@@ -99,11 +99,24 @@ Environment variables:
   processes.
 - `EXECUTION_MAX_OUTPUT_BYTES` limits captured stdout/stderr.
 - `EXECUTION_MAX_CODE_BYTES` limits submitted source size.
+- `EXECUTION_MAX_STDIN_BYTES` limits optional submitted standard input.
 - `EXECUTION_NODE_BIN`, `EXECUTION_PYTHON_BIN`, and `EXECUTION_CPP_COMPILER`
   point to local language binaries.
 
 This no-Docker runner is suitable for a local learning/demo workflow only.
 Production execution should use stronger process isolation.
+
+Execution requests are normalized before any runner code sees them:
+
+```json
+{
+  "language": "python",
+  "code": "print('hello')",
+  "stdin": ""
+}
+```
+
+Supported execution languages are `javascript`, `python`, and `cpp`.
 
 ## Database setup
 

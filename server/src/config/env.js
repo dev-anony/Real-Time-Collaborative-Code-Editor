@@ -58,6 +58,11 @@ export const env = Object.freeze({
       process.env.EXECUTION_MAX_CODE_BYTES || "50000",
       { min: 100, max: 1048576 },
     ),
+    maxStdinBytes: parseInteger(
+      "EXECUTION_MAX_STDIN_BYTES",
+      process.env.EXECUTION_MAX_STDIN_BYTES || "10000",
+      { min: 0, max: 1048576 },
+    ),
     binaries: Object.freeze({
       node: process.env.EXECUTION_NODE_BIN || "node",
       python: process.env.EXECUTION_PYTHON_BIN || "python",

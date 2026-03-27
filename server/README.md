@@ -11,6 +11,7 @@ src/
 |-- controllers/  HTTP request handlers
 |-- database/     SQL migrations and migration runner
 |-- errors/       Application error types
+|-- execution/    Execution job lifecycle and runner modules
 |-- middleware/   Express middleware
 |-- realtime/     Socket.IO server bootstrap and events
 |-- repositories/ Database access functions
@@ -117,6 +118,18 @@ Execution requests are normalized before any runner code sees them:
 ```
 
 Supported execution languages are `javascript`, `python`, and `cpp`.
+
+Execution jobs use an internal lifecycle model:
+
+```text
+queued -> running -> completed
+queued -> running -> failed
+queued -> running -> timed_out
+```
+
+Serialized job responses include stdout, stderr, exit code, signal, duration,
+status, result status, and timestamps. Raw submitted source code is intentionally
+not included in serialized responses.
 
 ## Database setup
 

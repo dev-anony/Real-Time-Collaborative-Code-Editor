@@ -131,6 +131,18 @@ Serialized job responses include stdout, stderr, exit code, signal, duration,
 status, result status, and timestamps. Raw submitted source code is intentionally
 not included in serialized responses.
 
+The local process runner wraps Node.js `spawn` with:
+
+- stdin forwarding
+- execution timeout and process kill
+- stdout/stderr capture
+- stdout/stderr byte limits with truncation markers
+- exit code, signal, timeout, and duration reporting
+- a minimal child environment instead of passing application secrets through
+
+Language-specific commands and stronger OS-level limits are added in later
+Phase 3 commits.
+
 ## Database setup
 
 Create the database named by `DB_NAME`, configure the `DB_*` environment

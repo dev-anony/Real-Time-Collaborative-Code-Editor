@@ -143,6 +143,11 @@ The local process runner wraps Node.js `spawn` with:
 Language-specific commands and stronger OS-level limits are added in later
 Phase 3 commits.
 
+JavaScript execution support writes the submitted source to a per-job `main.js`
+inside the ignored runner workspace, runs it with `EXECUTION_NODE_BIN`, maps the
+process result back onto the execution job model, and removes the scratch folder
+afterward.
+
 ## Database setup
 
 Create the database named by `DB_NAME`, configure the `DB_*` environment

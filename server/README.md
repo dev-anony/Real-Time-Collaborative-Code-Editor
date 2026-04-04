@@ -151,6 +151,10 @@ afterward.
 Python execution support follows the same workspace pattern with `main.py` and
 `EXECUTION_PYTHON_BIN`.
 
+C++ execution support writes `main.cpp`, compiles it with
+`EXECUTION_CPP_COMPILER`, maps compiler failures to `compile_error`, and runs
+the produced executable only after compilation succeeds.
+
 ## Database setup
 
 Create the database named by `DB_NAME`, configure the `DB_*` environment

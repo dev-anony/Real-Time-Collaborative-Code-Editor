@@ -148,6 +148,9 @@ inside the ignored runner workspace, runs it with `EXECUTION_NODE_BIN`, maps the
 process result back onto the execution job model, and removes the scratch folder
 afterward.
 
+Python execution support follows the same workspace pattern with `main.py` and
+`EXECUTION_PYTHON_BIN`.
+
 ## Database setup
 
 Create the database named by `DB_NAME`, configure the `DB_*` environment

@@ -9,6 +9,7 @@ import {
   notFoundHandler,
 } from "./middleware/error.middleware.js";
 import authRouter from "./routes/auth.routes.js";
+import executionRouter from "./routes/execution.routes.js";
 import healthRouter from "./routes/health.routes.js";
 import snippetRouter from "./routes/snippet.routes.js";
 
@@ -30,6 +31,7 @@ if (env.nodeEnv !== "test") {
 }
 
 app.use("/api/auth", authRouter);
+app.use("/api/executions", executionRouter);
 app.use("/api/health", healthRouter);
 app.use("/api/snippets", snippetRouter);
 

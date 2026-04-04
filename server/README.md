@@ -40,6 +40,11 @@ Protected snippet endpoints:
 - `PUT /api/snippets/:id` updates one owned snippet.
 - `DELETE /api/snippets/:id` deletes one owned snippet.
 
+Protected execution endpoints:
+
+- `POST /api/executions` validates and runs submitted code with the local
+  runner.
+
 Socket.IO is attached to the same HTTP server as the Express app. Socket
 connections must provide the same JWT used by protected HTTP routes:
 
@@ -118,6 +123,43 @@ Execution requests are normalized before any runner code sees them:
 ```
 
 Supported execution languages are `javascript`, `python`, and `cpp`.
+
+Execution endpoint:
+
+```http
+POST /api/executions
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+```json
+{
+  "language": "javascript",
+  "code": "console.log('hello')",
+  "stdin": ""
+}
+```
+
+The response includes the serialized execution job:
+
+```json
+{
+  "success": true,
+  "data": {
+    "execution": {
+      "id": "uuid",
+      "language": "javascript",
+      "status": "completed",
+      "resultStatus": "success",
+      "stdout": "hello\n",
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 42
+    }
+  }
+}
+```
 
 Execution jobs use an internal lifecycle model:
 

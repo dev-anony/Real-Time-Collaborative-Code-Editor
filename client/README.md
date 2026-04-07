@@ -50,3 +50,9 @@ remote caret and selection decorations inside Monaco.
 Local Monaco text changes are emitted as `document:operation` events with the
 current room version. Accepted remote operations are applied back into Monaco
 with echo suppression so they do not bounce back to the server.
+
+## Code execution UI
+
+The editor includes a Run button and optional stdin field. The controls call the
+authenticated `/api/executions` endpoint and show a compact run status. Full
+stdout/stderr result rendering is added in the next Phase 3 commit.

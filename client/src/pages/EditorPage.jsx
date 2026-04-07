@@ -6,6 +6,7 @@ import LoadingScreen from "../components/LoadingScreen.jsx";
 import { editorLanguages, editorThemes } from "../config/editor.js";
 import { useEditorWorkspace } from "../hooks/useEditorWorkspace.js";
 import { apiRequest } from "../lib/api.js";
+import { executeCode } from "../lib/executionApi.js";
 import { useCollaborationRoom } from "../realtime/useCollaborationRoom.js";
 
 const getInitials = (name = "") =>
@@ -90,8 +91,11 @@ function EditorPage() {
   const [selectedSnippet, setSelectedSnippet] = useState(null);
   const [snippets, setSnippets] = useState([]);
   const [isListLoading, setIsListLoading] = useState(true);
+  const [isRunning, setIsRunning] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [stdin, setStdin] = useState("");
+  const [execution, setExecution] = useState(null);
   const {
     members,
     remoteCursors,
@@ -321,6 +325,28 @@ function EditorPage() {
     }
   };
 
+  const runCurrentCode = async () => {
+    setIsRunning(true);
+    setExecution(null);
+    setMessage("Running code...");
+
+    try {
+      const data = await executeCode({
+        token,
+        language: languageId,
+        code,
+        stdin,
+      });
+
+      setExecution(data.execution);
+      setMessage(`Run finished: ${data.execution.resultStatus}`);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
   return (
     <main className="workspace">
       <aside className="snippet-sidebar" aria-label="Saved snippets">
@@ -443,6 +469,14 @@ function EditorPage() {
               Reset code
             </button>
             <button
+              className="toolbar-button toolbar-button--success"
+              type="button"
+              onClick={runCurrentCode}
+              disabled={isRunning}
+            >
+              {isRunning ? "Running..." : "Run"}
+            </button>
+            <button
               className="toolbar-button toolbar-button--primary"
               type="button"
               onClick={saveSnippet}
@@ -460,6 +494,23 @@ function EditorPage() {
             </button>
           </div>
         </header>
+
+        <section className="execution-controls" aria-label="Execution input">
+          <label className="execution-controls__field">
+            <span>Standard input</span>
+            <textarea
+              value={stdin}
+              onChange={(event) => setStdin(event.target.value)}
+              placeholder="Optional stdin for your program"
+              rows={2}
+            />
+          </label>
+          <div className="execution-controls__status" aria-live="polite">
+            {execution
+              ? `Last run: ${execution.resultStatus} in ${execution.durationMs ?? 0}ms`
+              : "Run output appears in the next phase."}
+          </div>
+        </section>
 
         <section className="editor-surface" aria-label="Code editor">
           <Editor

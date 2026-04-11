@@ -74,6 +74,19 @@ const toRemoteCursorDecorations = (monaco, cursor) => {
   ];
 };
 
+const formatExecutionValue = (value) =>
+  value === null || value === undefined || value === "" ? "—" : value;
+
+const getExecutionResultClassName = (execution) => {
+  if (!execution) {
+    return "execution-result";
+  }
+
+  return execution.resultStatus === "success"
+    ? "execution-result execution-result--success"
+    : "execution-result execution-result--error";
+};
+
 function EditorPage() {
   const { token, user } = useAuth();
   const {
@@ -506,9 +519,11 @@ function EditorPage() {
             />
           </label>
           <div className="execution-controls__status" aria-live="polite">
-            {execution
-              ? `Last run: ${execution.resultStatus} in ${execution.durationMs ?? 0}ms`
-              : "Run output appears in the next phase."}
+            {isRunning
+              ? "Running..."
+              : execution
+                ? `Last run: ${execution.resultStatus}`
+                : "Ready to run"}
           </div>
         </section>
 
@@ -533,6 +548,73 @@ function EditorPage() {
             onMount={handleEditorMount}
             onChange={updateCode}
           />
+        </section>
+
+        <section
+          className={getExecutionResultClassName(execution)}
+          aria-label="Execution result"
+        >
+          <div className="execution-result__header">
+            <div>
+              <strong>Execution result</strong>
+              <span>
+                {execution
+                  ? `${execution.status} / ${execution.resultStatus}`
+                  : "No run yet"}
+              </span>
+            </div>
+            <span className="execution-result__badge" aria-live="polite">
+              {isRunning
+                ? "Running"
+                : execution
+                  ? `${execution.durationMs ?? 0}ms`
+                  : "Idle"}
+            </span>
+          </div>
+
+          {execution ? (
+            <>
+              <dl className="execution-result__meta">
+                <div>
+                  <dt>Status</dt>
+                  <dd>{execution.resultStatus}</dd>
+                </div>
+                <div>
+                  <dt>Exit code</dt>
+                  <dd>{formatExecutionValue(execution.exitCode)}</dd>
+                </div>
+                <div>
+                  <dt>Signal</dt>
+                  <dd>{formatExecutionValue(execution.signal)}</dd>
+                </div>
+                <div>
+                  <dt>Duration</dt>
+                  <dd>{execution.durationMs ?? 0}ms</dd>
+                </div>
+              </dl>
+
+              {execution.errorMessage ? (
+                <p className="execution-result__error">
+                  {execution.errorMessage}
+                </p>
+              ) : null}
+
+              <div className="execution-result__streams">
+                <div className="execution-result__stream">
+                  <span>stdout</span>
+                  <pre>{execution.stdout || "No stdout"}</pre>
+                </div>
+                <div className="execution-result__stream">
+                  <span>stderr</span>
+                  <pre>{execution.stderr || "No stderr"}</pre>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="execution-result__empty">
+              Run code to see stdout, stderr, exit details, and runtime errors.
+            </p>
+          )}
         </section>
 
         <footer className="editor-status">

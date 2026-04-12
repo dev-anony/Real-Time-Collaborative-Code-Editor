@@ -42,8 +42,9 @@ Protected snippet endpoints:
 
 Protected execution endpoints:
 
+- `GET /api/executions` lists the current user's recent execution history.
 - `POST /api/executions` validates and runs submitted code with the local
-  runner.
+  runner, then persists the run metadata.
 
 Socket.IO is attached to the same HTTP server as the Express app. Socket
 connections must provide the same JWT used by protected HTTP routes:
@@ -94,8 +95,7 @@ logic; this commit does not yet transform concurrent edits.
 
 ## Execution configuration
 
-Phase 3 introduces a local code execution runner. The first step is only the
-configuration surface; no user code is executed yet.
+Phase 3 introduces a local code execution runner and execution history storage.
 
 Environment variables:
 
@@ -140,7 +140,7 @@ Content-Type: application/json
 }
 ```
 
-The response includes the serialized execution job:
+The response includes the serialized execution job and persisted run metadata:
 
 ```json
 {
@@ -156,10 +156,29 @@ The response includes the serialized execution job:
       "exitCode": 0,
       "signal": null,
       "durationMs": 42
+    },
+    "executionRun": {
+      "id": 1,
+      "jobId": "uuid",
+      "language": "javascript",
+      "status": "completed",
+      "resultStatus": "success",
+      "durationMs": 42,
+      "persistedAt": "2026-04-11T10:30:00.000Z"
     }
   }
 }
 ```
+
+Recent history endpoint:
+
+```http
+GET /api/executions?limit=20
+Authorization: Bearer <token>
+```
+
+The history response returns the latest persisted runs for the authenticated
+user. It omits raw submitted code and stdin so list views can stay lightweight.
 
 Execution jobs use an internal lifecycle model:
 
@@ -196,6 +215,11 @@ Python execution support follows the same workspace pattern with `main.py` and
 C++ execution support writes `main.cpp`, compiles it with
 `EXECUTION_CPP_COMPILER`, maps compiler failures to `compile_error`, and runs
 the produced executable only after compilation succeeds.
+
+Completed execution jobs are stored in `execution_runs` with the submitted
+language, code, stdin, result status, stdout/stderr, exit metadata, timing, and
+owner id. Repository list responses intentionally omit source code and stdin;
+the table keeps them available for later run-history and analytics features.
 
 ## Database setup
 

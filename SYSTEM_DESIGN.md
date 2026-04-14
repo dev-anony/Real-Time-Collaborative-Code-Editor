@@ -12,9 +12,9 @@ Browser
   v
 Express API + Socket.IO server
   |
-  | mysql2 connection pool
+  | mysql2 connection pool + local child processes
   v
-MySQL
+MySQL + runner workspace
 ```
 
 ### Client
@@ -32,6 +32,8 @@ The client is a React/Vite application. It owns:
 - active collaborator display
 - remote cursor rendering with Monaco decorations
 - basic remote text operation application with echo suppression
+- code execution controls with stdin capture
+- execution result display for status, stdout, stderr, timing, and exit details
 
 The client talks to the API through a small `apiRequest` helper that centralizes
 JSON parsing, error handling, and bearer-token forwarding.
@@ -53,6 +55,9 @@ The API exposes:
 - room presence broadcasts
 - cursor selection relays
 - server-ordered document operation relays
+- code execution request validation
+- local JavaScript, Python, and C++ execution
+- recent execution history lookup
 
 Validation is deliberately kept close to request boundaries. Repositories own
 SQL details, while controllers coordinate validation, authentication context, and
@@ -64,6 +69,7 @@ MySQL stores durable application state:
 
 - `users` for account identity and password hashes
 - `snippets` for user-owned code documents
+- `execution_runs` for durable run history and analytics inputs
 - `schema_migrations` for migration tracking
 
 Migrations live as plain SQL files and are applied by the Node.js migration
@@ -223,6 +229,114 @@ bounce back to the server.
 - MySQL is only updated when the user explicitly saves the snippet.
 - There is no durable operation history table yet.
 
+## Current Phase 3 execution design
+
+Phase 3 adds authenticated code execution without Docker. The implementation is
+optimized for a local learning/demo workflow and for interview explanation: user
+code never runs inside the Express process, every request is normalized before
+execution, and every completed run is stored for later history and analytics.
+
+### Execution request flow
+
+```text
+client clicks Run
+  -> POST /api/executions with language, code, and stdin
+  -> API validates language and byte limits
+  -> API creates an in-memory execution job
+  -> language runner creates a per-job scratch folder
+  -> child process compiles or runs the submitted source
+  -> process runner captures stdout, stderr, exit code, signal, timeout, duration
+  -> runner removes the scratch folder
+  -> API persists execution_runs row
+  -> client renders run metadata, stdout, stderr, and errors
+```
+
+The public endpoint is protected by the same JWT middleware used by snippets:
+
+```http
+POST /api/executions
+GET /api/executions?limit=20
+Authorization: Bearer <token>
+```
+
+The POST response returns two related objects:
+
+- `execution`, the serialized job returned immediately to the UI
+- `executionRun`, the database record proving the result was persisted
+
+The history endpoint returns recent persisted runs for the authenticated user.
+Repository list queries intentionally omit submitted source code and stdin so a
+future dashboard can stay lightweight.
+
+### Job lifecycle
+
+```text
+queued -> running -> completed
+queued -> running -> failed
+queued -> running -> timed_out
+```
+
+Result status is separate from job status. For example, a completed job can have
+`success`, while failed jobs can distinguish `compile_error`, `runtime_error`,
+`timeout`, and `internal_error`.
+
+### Language runners
+
+Each language runner follows the same shape:
+
+- create an ignored scratch workspace under `EXECUTION_WORK_DIR`
+- write the submitted source into that workspace
+- run a child process with a minimal environment
+- map process output back onto the execution job model
+- clean up the workspace in a `finally` block
+
+JavaScript writes `main.js` and runs `EXECUTION_NODE_BIN`.
+Python writes `main.py` and runs `EXECUTION_PYTHON_BIN`.
+C++ writes `main.cpp`, compiles with `EXECUTION_CPP_COMPILER`, maps compiler
+failures to `compile_error`, and only runs the produced executable after a
+successful compile.
+
+### Process limits and safety model
+
+The current process runner provides pragmatic local limits:
+
+- execution timeout with process kill
+- stdout/stderr byte caps with truncation markers
+- stdin forwarding through the child process pipe
+- no application secrets passed into the child environment
+- per-job scratch directories ignored by Git and removed after execution
+
+`EXECUTION_MEMORY_LIMIT_MB` is part of the config surface and documents the
+intended resource policy, but this no-Docker Windows-friendly implementation
+does not enforce a hard OS memory limit yet. Production execution should move to
+a stronger isolation boundary such as a locked-down worker host, container,
+microVM, or online judge style sandbox with CPU, memory, filesystem, network,
+and process-count limits.
+
+### Persistence model
+
+The `execution_runs` table stores:
+
+- owner id and generated job id
+- language, submitted code, and stdin
+- status and result status
+- stdout, stderr, exit code, signal, error message, and duration
+- created, started, finished, updated, and persisted timestamps
+
+This supports three later features without changing the core runner contract:
+user-facing run history, Python/pandas analytics, and aggregate error-rate
+dashboards.
+
+### Current execution limits
+
+- This is a local demo runner, not a hardened production sandbox.
+- Child processes share the developer machine, so malicious code is still a
+  real risk if exposed to untrusted users.
+- Memory limit configuration exists, but hard enforcement needs an OS-specific
+  or containerized isolation layer.
+- Run history stores submitted code and stdin; production retention policies
+  should account for privacy and storage growth.
+
 ## Planned Operational Transformation design
 
 The current operation event is intentionally shaped so OT can be added without
@@ -272,31 +386,12 @@ Durable user data, snippets, run history, and analytics inputs should remain in
 MySQL. Redis should speed up live collaboration, not become the source of truth
 for permanent data.
 
-## Planned execution sandbox design
+## Future execution hardening
 
-Code execution is intentionally absent from Phase 1. When added, user code must
-not run directly inside the main API process.
-
-The planned execution path:
-
-```text
-client run request
-  -> API validates language and code size
-  -> API creates execution job
-  -> isolated runner process compiles/runs code
-  -> runner enforces time, memory, and output limits
-  -> API stores run result
-  -> client displays stdout, stderr, status, and duration
-```
-
-For C/C++, the runner should use a dedicated process boundary with strict
-resource limits. For interpreted languages such as Python, the same principle
-applies: limit CPU time, memory, filesystem access, process count, and output
-size.
-
-The API should treat the runner as untrusted infrastructure. Failed executions,
-timeouts, compiler errors, and runtime crashes should return structured results
-instead of crashing the server.
+The current runner keeps the API process safe from direct execution, but it is
+not enough for untrusted public traffic. A production version should move code
+execution into isolated workers that enforce CPU time, memory, filesystem,
+network, process count, and output limits at the operating-system boundary.
 
 ## Planned analytics design
 

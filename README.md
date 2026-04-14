@@ -6,7 +6,8 @@ MySQL, Socket.IO, and, in later phases, Upstash Redis.
 Phase 1 establishes the single-user foundation: authentication, a protected
 editor route, Monaco-powered editing, and snippet persistence in MySQL. Phase 2
 adds authenticated realtime collaboration rooms, presence, remote cursors, and a
-basic server-ordered text operation protocol.
+basic server-ordered text operation protocol. Phase 3 adds authenticated local
+code execution for JavaScript, Python, and C++ with persisted run history.
 
 ## Phase 1 status
 
@@ -25,8 +26,7 @@ Not included yet:
 
 - Redis or Upstash integration
 - Full Operational Transformation for concurrent edit conflicts
-- Code execution sandbox
-- Run history, dashboards, or analytics scripts
+- Dashboards or analytics scripts
 
 ## Phase 2 status
 
@@ -48,6 +48,32 @@ Current collaboration limits:
   not transformed yet.
 - MySQL still stores full snippet snapshots only when the user clicks Save.
 - Redis/Upstash pub/sub and durable operation history are planned later.
+
+## Phase 3 status
+
+Completed in this phase:
+
+- Execution environment configuration and ignored local runner workspace
+- Request validation for supported languages, code size, and stdin size
+- Execution job lifecycle model with structured statuses
+- Local child-process runner with timeout and output truncation
+- JavaScript execution through the configured Node.js binary
+- Python execution through the configured Python binary
+- C++ compile/run flow with compiler error mapping
+- Authenticated `POST /api/executions` endpoint
+- Editor Run button, stdin field, and execution result panel
+- MySQL-backed `execution_runs` table and recent history endpoint
+- Execution architecture notes in `SYSTEM_DESIGN.md`
+
+Current execution limits:
+
+- The runner is intended for a local learning/demo workflow, not public
+  untrusted traffic.
+- User code runs outside Express, but still on the developer machine.
+- Timeout and output limits are enforced; hard memory isolation is documented
+  but not OS-enforced yet.
+- Stronger sandboxing should use isolated workers, containers, microVMs, or a
+  dedicated judge service in production.
 
 ## Repository structure
 
@@ -171,6 +197,14 @@ Snippets, all protected by `Authorization: Bearer <token>`:
 Snippet payloads use `title`, `language`, and `code`. Supported Phase 1 editor
 language options are configured in `client/src/config/editor.js`.
 
+Code execution, protected by `Authorization: Bearer <token>`:
+
+- `GET /api/executions`
+- `POST /api/executions`
+
+Execution payloads use `language`, `code`, and optional `stdin`. Supported
+execution languages are `javascript`, `python`, and `cpp`.
+
 ## Realtime event summary
 
 Socket connections authenticate with the same JWT used by protected HTTP routes:
@@ -235,14 +269,29 @@ After Phase 1 verification passes:
    event.
 8. Close one window and confirm the other window's presence list updates.
 
+## Manual Phase 3 verification checklist
+
+After Phase 1 and Phase 2 verification passes:
+
+1. Run the latest database migrations.
+2. Confirm `server/.env` has the `EXECUTION_*` values from `.env.example`.
+3. Start the API server and Vite client.
+4. Open the editor while authenticated.
+5. Select JavaScript, run `console.log("hello")`, and confirm stdout renders.
+6. Select Python, run `print("hello")`, and confirm stdout renders.
+7. Select C++, run a small `main` program, and confirm compile/run succeeds.
+8. Run code with a runtime error and confirm stderr/error status renders.
+9. Run code that loops too long and confirm timeout status renders.
+10. Call `GET /api/executions` and confirm recent runs are returned.
+
 ## Next roadmap phase
 
-Phase 3 adds code execution:
+Phase 4 adds database-backed history and analytics polish:
 
-- isolated runner process
-- compile/run support for C++, Python, and one more language
-- time, memory, and output limits
-- structured execution results returned to the UI
+- snippet/run history refinements
+- Python pandas usage analytics
+- language and error-rate dashboard UI
+- additional MySQL query/reporting helpers
 
 See `SYSTEM_DESIGN.md` for the architectural notes that will guide those
 changes.

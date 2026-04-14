@@ -201,8 +201,9 @@ The local process runner wraps Node.js `spawn` with:
 - exit code, signal, timeout, and duration reporting
 - a minimal child environment instead of passing application secrets through
 
-Language-specific commands and stronger OS-level limits are added in later
-Phase 3 commits.
+The configured memory limit documents the intended policy for the runner, but
+hard OS-level memory enforcement is not implemented in this no-Docker local
+workflow.
 
 JavaScript execution support writes the submitted source to a per-job `main.js`
 inside the ignored runner workspace, runs it with `EXECUTION_NODE_BIN`, maps the

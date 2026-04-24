@@ -46,6 +46,9 @@ Protected execution endpoints:
 - `POST /api/executions` validates and runs submitted code with the local
   runner, then persists the run metadata.
 
+Phase 4 starts the history layer with the `snippet_versions` table. It stores
+immutable snippet snapshots; API wiring is added in the following commits.
+
 Socket.IO is attached to the same HTTP server as the Express app. Socket
 connections must provide the same JWT used by protected HTTP routes:
 

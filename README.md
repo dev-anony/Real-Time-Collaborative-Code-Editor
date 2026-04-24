@@ -75,6 +75,12 @@ Current execution limits:
 - Stronger sandboxing should use isolated workers, containers, microVMs, or a
   dedicated judge service in production.
 
+## Phase 4 status
+
+Started in this phase:
+
+- MySQL `snippet_versions` schema for immutable snippet save snapshots
+
 ## Repository structure
 
 ```text

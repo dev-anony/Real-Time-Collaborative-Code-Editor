@@ -69,6 +69,7 @@ MySQL stores durable application state:
 
 - `users` for account identity and password hashes
 - `snippets` for user-owned code documents
+- `snippet_versions` for immutable snippet save snapshots
 - `execution_runs` for durable run history and analytics inputs
 - `schema_migrations` for migration tracking
 

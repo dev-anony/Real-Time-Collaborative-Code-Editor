@@ -29,8 +29,8 @@ export const listSnippetsByUser = async (userId) => {
   return rows;
 };
 
-export const findSnippetById = async (id, userId) => {
-  const [rows] = await databasePool.execute(
+export const findSnippetById = async (id, userId, executor = databasePool) => {
+  const [rows] = await executor.execute(
     `SELECT ${snippetColumns}
     FROM snippets
     WHERE id = ? AND user_id = ?
@@ -41,31 +41,39 @@ export const findSnippetById = async (id, userId) => {
   return firstRow(rows);
 };
 
-export const createSnippet = async ({ userId, title, language, code }) => {
-  const [result] = await databasePool.execute(
+export const createSnippet = async (
+  { userId, title, language, code },
+  executor = databasePool,
+) => {
+  const [result] = await executor.execute(
     `INSERT INTO snippets (user_id, title, language, code)
     VALUES (?, ?, ?, ?)`,
     [userId, title, language, code],
   );
 
-  return findSnippetById(result.insertId, userId);
+  return findSnippetById(result.insertId, userId, executor);
 };
 
-export const updateSnippet = async ({
-  id,
-  userId,
-  title,
-  language,
-  code,
-}) => {
-  const [result] = await databasePool.execute(
+export const updateSnippet = async (
+  {
+    id,
+    userId,
+    title,
+    language,
+    code,
+  },
+  executor = databasePool,
+) => {
+  const [result] = await executor.execute(
     `UPDATE snippets
     SET title = ?, language = ?, code = ?
     WHERE id = ? AND user_id = ?`,
     [title, language, code, id, userId],
   );
 
-  return result.affectedRows > 0 ? findSnippetById(id, userId) : null;
+  return result.affectedRows > 0
+    ? findSnippetById(id, userId, executor)
+    : null;
 };
 
 export const deleteSnippet = async (id, userId) => {

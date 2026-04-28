@@ -76,6 +76,9 @@ MySQL stores durable application state:
 Migrations live as plain SQL files and are applied by the Node.js migration
 runner. This keeps the schema visible and easy to explain during interviews.
 
+Snippet create and update requests write the current `snippets` row and its
+matching immutable `snippet_versions` snapshot in one database transaction.
+
 ### Authentication
 
 Users authenticate with email and password. Passwords are hashed with bcrypt.

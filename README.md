@@ -80,6 +80,7 @@ Current execution limits:
 Started in this phase:
 
 - MySQL `snippet_versions` schema for immutable snippet save snapshots
+- Snippet create/update transactions now persist version metadata
 
 ## Repository structure
 

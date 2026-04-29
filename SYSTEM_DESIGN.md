@@ -78,6 +78,8 @@ runner. This keeps the schema visible and easy to explain during interviews.
 
 Snippet create and update requests write the current `snippets` row and its
 matching immutable `snippet_versions` snapshot in one database transaction.
+Protected history reads expose lightweight version lists and full code snapshots
+through snippet-scoped endpoints.
 
 ### Authentication
 

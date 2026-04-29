@@ -37,6 +37,9 @@ Protected snippet endpoints:
 - `GET /api/snippets` lists the current user's snippets.
 - `POST /api/snippets` creates a snippet and its first history snapshot.
 - `GET /api/snippets/:id` loads one owned snippet.
+- `GET /api/snippets/:id/versions` lists saved history snapshots.
+- `GET /api/snippets/:id/versions/:versionId` loads one saved snapshot,
+  including code.
 - `PUT /api/snippets/:id` updates one owned snippet and stores a new history
   snapshot.
 - `DELETE /api/snippets/:id` deletes one owned snippet.
@@ -49,7 +52,8 @@ Protected execution endpoints:
 
 Phase 4 starts the history layer with the `snippet_versions` table. It stores
 immutable snippet snapshots. Snippet create/update responses include a
-`snippetVersion` object with version metadata.
+`snippetVersion` object with version metadata. History endpoints let the client
+list version metadata separately from loading a full code snapshot.
 
 Socket.IO is attached to the same HTTP server as the Express app. Socket
 connections must provide the same JWT used by protected HTTP routes:

@@ -81,6 +81,7 @@ Started in this phase:
 
 - MySQL `snippet_versions` schema for immutable snippet save snapshots
 - Snippet create/update transactions now persist version metadata
+- Protected snippet history endpoints for listing and loading saved versions
 
 ## Repository structure
 
@@ -198,6 +199,8 @@ Snippets, all protected by `Authorization: Bearer <token>`:
 - `GET /api/snippets`
 - `POST /api/snippets`
 - `GET /api/snippets/:id`
+- `GET /api/snippets/:id/versions`
+- `GET /api/snippets/:id/versions/:versionId`
 - `PUT /api/snippets/:id`
 - `DELETE /api/snippets/:id`
 

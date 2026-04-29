@@ -16,6 +16,11 @@ const snippetVersionColumns = `
   created_at AS createdAt
 `;
 
+const snippetVersionDetailColumns = `
+  ${snippetVersionColumns},
+  code
+`;
+
 const firstRow = (rows) => rows[0] || null;
 
 export const findSnippetVersionById = async (
@@ -29,6 +34,39 @@ export const findSnippetVersionById = async (
     WHERE id = ? AND user_id = ?
     LIMIT 1`,
     [id, userId],
+  );
+
+  return firstRow(rows);
+};
+
+export const listSnippetVersions = async ({
+  snippetId,
+  userId,
+  limit = 20,
+}) => {
+  const [rows] = await databasePool.execute(
+    `SELECT ${snippetVersionColumns}
+    FROM snippet_versions
+    WHERE snippet_id = ? AND user_id = ?
+    ORDER BY version_number DESC
+    LIMIT ?`,
+    [snippetId, userId, limit],
+  );
+
+  return rows;
+};
+
+export const findSnippetVersionDetail = async ({
+  snippetId,
+  versionId,
+  userId,
+}) => {
+  const [rows] = await databasePool.execute(
+    `SELECT ${snippetVersionDetailColumns}
+    FROM snippet_versions
+    WHERE id = ? AND snippet_id = ? AND user_id = ?
+    LIMIT 1`,
+    [versionId, snippetId, userId],
   );
 
   return firstRow(rows);

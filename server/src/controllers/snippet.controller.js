@@ -9,6 +9,8 @@ import {
 } from "../repositories/snippet.repository.js";
 import {
   createSnippetVersion,
+  findSnippetVersionDetail,
+  listSnippetVersions,
   snippetVersionChangeTypes,
 } from "../repositories/snippet-version.repository.js";
 import {
@@ -21,6 +23,22 @@ const notFoundError = () =>
     statusCode: 404,
     code: "SNIPPET_NOT_FOUND",
   });
+
+const versionNotFoundError = () =>
+  new AppError("Snippet version not found", {
+    statusCode: 404,
+    code: "SNIPPET_VERSION_NOT_FOUND",
+  });
+
+const parseHistoryLimit = (value) => {
+  const limit = Number.parseInt(value ?? "20", 10);
+
+  if (!Number.isSafeInteger(limit)) {
+    return 20;
+  }
+
+  return Math.min(Math.max(limit, 1), 100);
+};
 
 export const listSnippets = async (request, response) => {
   const snippets = await listSnippetsByUser(request.auth.userId);
@@ -42,6 +60,45 @@ export const getSnippet = async (request, response) => {
   response.status(200).json({
     success: true,
     data: { snippet },
+  });
+};
+
+export const listSnippetHistory = async (request, response) => {
+  const id = validateSnippetId(request.params.id);
+  const snippet = await findSnippetById(id, request.auth.userId);
+
+  if (!snippet) {
+    throw notFoundError();
+  }
+
+  const snippetVersions = await listSnippetVersions({
+    snippetId: id,
+    userId: request.auth.userId,
+    limit: parseHistoryLimit(request.query.limit),
+  });
+
+  response.status(200).json({
+    success: true,
+    data: { snippet, snippetVersions },
+  });
+};
+
+export const getSnippetHistoryVersion = async (request, response) => {
+  const id = validateSnippetId(request.params.id);
+  const versionId = validateSnippetId(request.params.versionId);
+  const snippetVersion = await findSnippetVersionDetail({
+    snippetId: id,
+    versionId,
+    userId: request.auth.userId,
+  });
+
+  if (!snippetVersion) {
+    throw versionNotFoundError();
+  }
+
+  response.status(200).json({
+    success: true,
+    data: { snippetVersion },
   });
 };
 

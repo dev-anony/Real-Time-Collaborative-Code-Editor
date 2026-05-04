@@ -11,7 +11,7 @@ src/
 |-- config/      Client environment configuration
 |-- hooks/       Reusable client state hooks
 |-- layouts/     Route-level application layouts
-|-- lib/         Shared browser utilities
+|-- lib/         Shared browser utilities and API wrappers
 |-- pages/       Route-level components
 |-- realtime/    Socket.IO client connection state
 |-- styles/      Global styles
@@ -56,3 +56,9 @@ with echo suppression so they do not bounce back to the server.
 The editor includes a Run button and optional stdin field. The controls call the
 authenticated `/api/executions` endpoint and render run metadata, stdout,
 stderr, exit codes, signals, and runtime error messages in the result panel.
+
+## Snippet API helpers
+
+`src/lib/snippetApi.js` centralizes snippet CRUD calls and the Phase 4 snippet
+version history endpoints. The editor page uses this module instead of building
+snippet request paths inline.

@@ -82,6 +82,7 @@ Started in this phase:
 - MySQL `snippet_versions` schema for immutable snippet save snapshots
 - Snippet create/update transactions now persist version metadata
 - Protected snippet history endpoints for listing and loading saved versions
+- Client snippet API helper module includes CRUD and version history calls
 
 ## Repository structure
 

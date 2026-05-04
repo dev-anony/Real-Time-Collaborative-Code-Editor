@@ -5,8 +5,14 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import LoadingScreen from "../components/LoadingScreen.jsx";
 import { editorLanguages, editorThemes } from "../config/editor.js";
 import { useEditorWorkspace } from "../hooks/useEditorWorkspace.js";
-import { apiRequest } from "../lib/api.js";
 import { executeCode } from "../lib/executionApi.js";
+import {
+  createSnippet,
+  deleteSnippet,
+  getSnippet,
+  listSnippets,
+  updateSnippet,
+} from "../lib/snippetApi.js";
 import { useCollaborationRoom } from "../realtime/useCollaborationRoom.js";
 
 const getInitials = (name = "") =>
@@ -143,7 +149,7 @@ function EditorPage() {
   }, [code, language.starterCode, languageId, selectedSnippet, title]);
 
   const refreshSnippets = useCallback(async () => {
-    const data = await apiRequest("/snippets", { token });
+    const data = await listSnippets({ token });
     setSnippets(data.snippets);
   }, [token]);
 
@@ -273,7 +279,7 @@ function EditorPage() {
   const openSnippet = async (snippetId) => {
     try {
       setMessage("Loading snippet...");
-      const data = await apiRequest(`/snippets/${snippetId}`, { token });
+      const data = await getSnippet({ token, snippetId });
 
       setSelectedSnippet(data.snippet);
       setTitle(data.snippet.title);
@@ -296,18 +302,18 @@ function EditorPage() {
     setMessage("");
 
     try {
-      const path = selectedSnippet
-        ? `/snippets/${selectedSnippet.id}`
-        : "/snippets";
-      const data = await apiRequest(path, {
+      const snippetPayload = {
         token,
-        method: selectedSnippet ? "PUT" : "POST",
-        body: {
-          title: normalizedTitle,
-          language: languageId,
-          code,
-        },
-      });
+        title: normalizedTitle,
+        language: languageId,
+        code,
+      };
+      const data = selectedSnippet
+        ? await updateSnippet({
+            ...snippetPayload,
+            snippetId: selectedSnippet.id,
+          })
+        : await createSnippet(snippetPayload);
 
       setSelectedSnippet(data.snippet);
       setTitle(data.snippet.title);
@@ -326,9 +332,9 @@ function EditorPage() {
     }
 
     try {
-      await apiRequest(`/snippets/${selectedSnippet.id}`, {
+      await deleteSnippet({
         token,
-        method: "DELETE",
+        snippetId: selectedSnippet.id,
       });
       startNewSnippet();
       await refreshSnippets();

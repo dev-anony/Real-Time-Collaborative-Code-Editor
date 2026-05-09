@@ -83,6 +83,7 @@ Started in this phase:
 - Snippet create/update transactions now persist version metadata
 - Protected snippet history endpoints for listing and loading saved versions
 - Client snippet API helper module includes CRUD and version history calls
+- Editor sidebar displays saved snippet version history
 
 ## Repository structure
 

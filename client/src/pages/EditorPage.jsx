@@ -10,6 +10,7 @@ import {
   createSnippet,
   deleteSnippet,
   getSnippet,
+  listSnippetVersions,
   listSnippets,
   updateSnippet,
 } from "../lib/snippetApi.js";
@@ -83,6 +84,23 @@ const toRemoteCursorDecorations = (monaco, cursor) => {
 const formatExecutionValue = (value) =>
   value === null || value === undefined || value === "" ? "—" : value;
 
+const formatVersionTimestamp = (value) => {
+  if (!value) {
+    return "Unknown time";
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Unknown time";
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+};
+
 const getExecutionResultClassName = (execution) => {
   if (!execution) {
     return "execution-result";
@@ -109,7 +127,9 @@ function EditorPage() {
   const [title, setTitle] = useState("Untitled");
   const [selectedSnippet, setSelectedSnippet] = useState(null);
   const [snippets, setSnippets] = useState([]);
+  const [snippetVersions, setSnippetVersions] = useState([]);
   const [isListLoading, setIsListLoading] = useState(true);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -153,6 +173,28 @@ function EditorPage() {
     setSnippets(data.snippets);
   }, [token]);
 
+  const refreshSnippetVersions = useCallback(
+    async (snippetId) => {
+      if (!snippetId) {
+        setSnippetVersions([]);
+        setIsHistoryLoading(false);
+        return;
+      }
+
+      setIsHistoryLoading(true);
+
+      try {
+        const data = await listSnippetVersions({ token, snippetId });
+        setSnippetVersions(data.snippetVersions);
+      } catch (error) {
+        setMessage(error.message);
+      } finally {
+        setIsHistoryLoading(false);
+      }
+    },
+    [token],
+  );
+
   useEffect(() => {
     const loadSnippetList = async () => {
       try {
@@ -166,6 +208,10 @@ function EditorPage() {
 
     loadSnippetList();
   }, [refreshSnippets]);
+
+  useEffect(() => {
+    refreshSnippetVersions(selectedSnippet?.id);
+  }, [refreshSnippetVersions, selectedSnippet?.id]);
 
   useEffect(() => {
     sendCursorSelectionRef.current = sendCursorSelection;
@@ -268,6 +314,7 @@ function EditorPage() {
 
   const startNewSnippet = () => {
     setSelectedSnippet(null);
+    setSnippetVersions([]);
     setTitle("Untitled");
     loadDocument({
       language: language.id,
@@ -318,6 +365,7 @@ function EditorPage() {
       setSelectedSnippet(data.snippet);
       setTitle(data.snippet.title);
       await refreshSnippets();
+      await refreshSnippetVersions(data.snippet.id);
       setMessage("Snippet saved.");
     } catch (error) {
       setMessage(error.message);
@@ -402,6 +450,49 @@ function EditorPage() {
             </button>
           ))}
         </div>
+
+        <section className="snippet-history" aria-label="Snippet history">
+          <div className="snippet-history__header">
+            <strong>History</strong>
+            <span>
+              {selectedSnippet ? `${snippetVersions.length} saved` : "No file"}
+            </span>
+          </div>
+
+          {!selectedSnippet ? (
+            <p className="snippet-history__empty">
+              Open or save a snippet to see version history.
+            </p>
+          ) : null}
+
+          {selectedSnippet && isHistoryLoading ? (
+            <p className="snippet-history__empty">Loading history...</p>
+          ) : null}
+
+          {selectedSnippet && !isHistoryLoading && snippetVersions.length === 0 ? (
+            <p className="snippet-history__empty">
+              No saved versions yet. Save once to create a snapshot.
+            </p>
+          ) : null}
+
+          {selectedSnippet && !isHistoryLoading && snippetVersions.length > 0 ? (
+            <div className="snippet-history__list">
+              {snippetVersions.map((snippetVersion) => (
+                <article
+                  className="snippet-history__item"
+                  key={snippetVersion.id}
+                  title="Version restore arrives in the next Phase 4 commit"
+                >
+                  <strong>v{snippetVersion.versionNumber}</strong>
+                  <span>{snippetVersion.changeType}</span>
+                  <small>
+                    {formatVersionTimestamp(snippetVersion.createdAt)}
+                  </small>
+                </article>
+              ))}
+            </div>
+          ) : null}
+        </section>
       </aside>
 
       <div className="editor-page">

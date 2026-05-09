@@ -62,3 +62,6 @@ stderr, exit codes, signals, and runtime error messages in the result panel.
 `src/lib/snippetApi.js` centralizes snippet CRUD calls and the Phase 4 snippet
 version history endpoints. The editor page uses this module instead of building
 snippet request paths inline.
+
+The editor sidebar shows saved version metadata for the active snippet. Loading
+or restoring the code snapshot itself is handled in a later Phase 4 commit.

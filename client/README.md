@@ -63,5 +63,6 @@ stderr, exit codes, signals, and runtime error messages in the result panel.
 version history endpoints. The editor page uses this module instead of building
 snippet request paths inline.
 
-The editor sidebar shows saved version metadata for the active snippet. Loading
-or restoring the code snapshot itself is handled in a later Phase 4 commit.
+The editor sidebar shows saved version metadata for the active snippet. Selecting
+a history entry loads its saved title, language, and code into the editor as an
+unsaved draft; saving afterward creates a fresh version snapshot.

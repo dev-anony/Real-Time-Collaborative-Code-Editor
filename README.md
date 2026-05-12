@@ -84,6 +84,7 @@ Started in this phase:
 - Protected snippet history endpoints for listing and loading saved versions
 - Client snippet API helper module includes CRUD and version history calls
 - Editor sidebar displays saved snippet version history
+- History entries can be loaded into the editor as unsaved restore drafts
 
 ## Repository structure
 

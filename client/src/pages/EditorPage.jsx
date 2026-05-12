@@ -10,6 +10,7 @@ import {
   createSnippet,
   deleteSnippet,
   getSnippet,
+  getSnippetVersion,
   listSnippetVersions,
   listSnippets,
   updateSnippet,
@@ -130,6 +131,7 @@ function EditorPage() {
   const [snippetVersions, setSnippetVersions] = useState([]);
   const [isListLoading, setIsListLoading] = useState(true);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+  const [loadingVersionId, setLoadingVersionId] = useState(null);
   const [isRunning, setIsRunning] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -392,6 +394,37 @@ function EditorPage() {
     }
   };
 
+  const loadSnippetVersion = async (snippetVersion) => {
+    if (!selectedSnippet || loadingVersionId) {
+      return;
+    }
+
+    setLoadingVersionId(snippetVersion.id);
+    setMessage(`Loading v${snippetVersion.versionNumber}...`);
+
+    try {
+      const data = await getSnippetVersion({
+        token,
+        snippetId: selectedSnippet.id,
+        versionId: snippetVersion.id,
+      });
+      const { snippetVersion: versionSnapshot } = data;
+
+      setTitle(versionSnapshot.title);
+      loadDocument({
+        language: versionSnapshot.language,
+        code: versionSnapshot.code,
+      });
+      setMessage(
+        `Loaded v${versionSnapshot.versionNumber} as an unsaved draft.`,
+      );
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoadingVersionId(null);
+    }
+  };
+
   const runCurrentCode = async () => {
     setIsRunning(true);
     setExecution(null);
@@ -477,19 +510,30 @@ function EditorPage() {
 
           {selectedSnippet && !isHistoryLoading && snippetVersions.length > 0 ? (
             <div className="snippet-history__list">
-              {snippetVersions.map((snippetVersion) => (
-                <article
-                  className="snippet-history__item"
-                  key={snippetVersion.id}
-                  title="Version restore arrives in the next Phase 4 commit"
-                >
-                  <strong>v{snippetVersion.versionNumber}</strong>
-                  <span>{snippetVersion.changeType}</span>
-                  <small>
-                    {formatVersionTimestamp(snippetVersion.createdAt)}
-                  </small>
-                </article>
-              ))}
+              {snippetVersions.map((snippetVersion) => {
+                const isLoadingVersion =
+                  loadingVersionId === snippetVersion.id;
+
+                return (
+                  <button
+                    className="snippet-history__item"
+                    disabled={loadingVersionId !== null}
+                    key={snippetVersion.id}
+                    type="button"
+                    onClick={() => loadSnippetVersion(snippetVersion)}
+                  >
+                    <strong>
+                      {isLoadingVersion
+                        ? "Loading..."
+                        : `v${snippetVersion.versionNumber}`}
+                    </strong>
+                    <span>{snippetVersion.changeType}</span>
+                    <small>
+                      {formatVersionTimestamp(snippetVersion.createdAt)}
+                    </small>
+                  </button>
+                );
+              })}
             </div>
           ) : null}
         </section>

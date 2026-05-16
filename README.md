@@ -85,6 +85,7 @@ Started in this phase:
 - Client snippet API helper module includes CRUD and version history calls
 - Editor sidebar displays saved snippet version history
 - History entries can be loaded into the editor as unsaved restore drafts
+- Editor execution panel displays recent persisted run history
 
 ## Repository structure
 

@@ -5,7 +5,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import LoadingScreen from "../components/LoadingScreen.jsx";
 import { editorLanguages, editorThemes } from "../config/editor.js";
 import { useEditorWorkspace } from "../hooks/useEditorWorkspace.js";
-import { executeCode } from "../lib/executionApi.js";
+import { executeCode, listExecutionRuns } from "../lib/executionApi.js";
 import {
   createSnippet,
   deleteSnippet,
@@ -85,7 +85,7 @@ const toRemoteCursorDecorations = (monaco, cursor) => {
 const formatExecutionValue = (value) =>
   value === null || value === undefined || value === "" ? "—" : value;
 
-const formatVersionTimestamp = (value) => {
+const formatHistoryTimestamp = (value) => {
   if (!value) {
     return "Unknown time";
   }
@@ -137,6 +137,9 @@ function EditorPage() {
   const [message, setMessage] = useState("");
   const [stdin, setStdin] = useState("");
   const [execution, setExecution] = useState(null);
+  const [executionRuns, setExecutionRuns] = useState([]);
+  const [isExecutionHistoryLoading, setIsExecutionHistoryLoading] =
+    useState(false);
   const {
     members,
     remoteCursors,
@@ -197,6 +200,19 @@ function EditorPage() {
     [token],
   );
 
+  const refreshExecutionRuns = useCallback(async () => {
+    setIsExecutionHistoryLoading(true);
+
+    try {
+      const data = await listExecutionRuns({ token });
+      setExecutionRuns(data.executionRuns);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setIsExecutionHistoryLoading(false);
+    }
+  }, [token]);
+
   useEffect(() => {
     const loadSnippetList = async () => {
       try {
@@ -210,6 +226,10 @@ function EditorPage() {
 
     loadSnippetList();
   }, [refreshSnippets]);
+
+  useEffect(() => {
+    refreshExecutionRuns();
+  }, [refreshExecutionRuns]);
 
   useEffect(() => {
     refreshSnippetVersions(selectedSnippet?.id);
@@ -439,6 +459,7 @@ function EditorPage() {
       });
 
       setExecution(data.execution);
+      await refreshExecutionRuns();
       setMessage(`Run finished: ${data.execution.resultStatus}`);
     } catch (error) {
       setMessage(error.message);
@@ -529,7 +550,7 @@ function EditorPage() {
                     </strong>
                     <span>{snippetVersion.changeType}</span>
                     <small>
-                      {formatVersionTimestamp(snippetVersion.createdAt)}
+                    {formatHistoryTimestamp(snippetVersion.createdAt)}
                     </small>
                   </button>
                 );
@@ -756,6 +777,44 @@ function EditorPage() {
               Run code to see stdout, stderr, exit details, and runtime errors.
             </p>
           )}
+
+          <section
+            className="execution-history"
+            aria-label="Recent execution history"
+          >
+            <div className="execution-history__header">
+              <strong>Recent runs</strong>
+              <span>
+                {isExecutionHistoryLoading
+                  ? "Loading..."
+                  : `${executionRuns.length} shown`}
+              </span>
+            </div>
+
+            {!isExecutionHistoryLoading && executionRuns.length === 0 ? (
+              <p className="execution-result__empty">
+                Run code to build your execution history.
+              </p>
+            ) : null}
+
+            {executionRuns.length > 0 ? (
+              <div className="execution-history__list">
+                {executionRuns.map((executionRun) => (
+                  <article
+                    className="execution-history__item"
+                    key={executionRun.id}
+                  >
+                    <strong>{executionRun.language}</strong>
+                    <span>{executionRun.resultStatus}</span>
+                    <small>
+                      {executionRun.durationMs ?? 0}ms ·{" "}
+                      {formatHistoryTimestamp(executionRun.createdAt)}
+                    </small>
+                  </article>
+                ))}
+              </div>
+            ) : null}
+          </section>
         </section>
 
         <footer className="editor-status">

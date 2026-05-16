@@ -55,7 +55,8 @@ with echo suppression so they do not bounce back to the server.
 
 The editor includes a Run button and optional stdin field. The controls call the
 authenticated `/api/executions` endpoint and render run metadata, stdout,
-stderr, exit codes, signals, and runtime error messages in the result panel.
+stderr, exit codes, signals, runtime error messages, and recent persisted runs
+in the result panel.
 
 ## Snippet API helpers
 

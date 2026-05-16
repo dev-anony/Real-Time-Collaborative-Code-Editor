@@ -10,3 +10,11 @@ export const executeCode = ({ token, language, code, stdin }) =>
       stdin,
     },
   });
+
+export const listExecutionRuns = ({ token, limit = 5 }) => {
+  const searchParams = new URLSearchParams({
+    limit: String(limit),
+  });
+
+  return apiRequest(`/executions?${searchParams}`, { token });
+};

@@ -23,6 +23,9 @@ pnpm-debug.log*
 *.pid.lock
 .runner/
 server/.runner/
+analytics/output/
+__pycache__/
+*.pyc
 
 # Editor and operating-system files
 .vscode/

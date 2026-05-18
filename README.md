@@ -86,11 +86,13 @@ Started in this phase:
 - Editor sidebar displays saved snippet version history
 - History entries can be loaded into the editor as unsaved restore drafts
 - Editor execution panel displays recent persisted run history
+- Python/pandas analytics script generates local usage report files
 
 ## Repository structure
 
 ```text
 .
+|-- analytics/         Local pandas usage reports
 |-- client/            React application
 |-- server/            Express API and MySQL access
 |-- .env.example       Shared environment variable reference

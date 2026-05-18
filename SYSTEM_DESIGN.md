@@ -405,6 +405,10 @@ Analytics will be derived from durable operational tables such as run logs,
 language usage, errors, and session activity. Python with pandas can generate
 local reports first, then later feed a UI dashboard.
 
+Phase 4 includes a local `analytics/usage_report.py` script that reads MySQL,
+summarizes execution and snippet history with pandas, and writes JSON/CSV files
+under the ignored `analytics/output/` directory.
+
 Initial metrics to track:
 
 - snippets created per language

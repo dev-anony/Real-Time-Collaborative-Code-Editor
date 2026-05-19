@@ -87,6 +87,7 @@ Started in this phase:
 - History entries can be loaded into the editor as unsaved restore drafts
 - Editor execution panel displays recent persisted run history
 - Python/pandas analytics script generates local usage report files
+- Protected analytics summary endpoint exposes aggregate dashboard metrics
 
 ## Repository structure
 
@@ -220,6 +221,10 @@ Code execution, protected by `Authorization: Bearer <token>`:
 
 Execution payloads use `language`, `code`, and optional `stdin`. Supported
 execution languages are `javascript`, `python`, and `cpp`.
+
+Analytics, protected by `Authorization: Bearer <token>`:
+
+- `GET /api/analytics/summary`
 
 ## Realtime event summary
 

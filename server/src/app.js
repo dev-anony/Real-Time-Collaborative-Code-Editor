@@ -8,6 +8,7 @@ import {
   errorHandler,
   notFoundHandler,
 } from "./middleware/error.middleware.js";
+import analyticsRouter from "./routes/analytics.routes.js";
 import authRouter from "./routes/auth.routes.js";
 import executionRouter from "./routes/execution.routes.js";
 import healthRouter from "./routes/health.routes.js";
@@ -30,6 +31,7 @@ if (env.nodeEnv !== "test") {
   app.use(morgan(env.nodeEnv === "production" ? "combined" : "dev"));
 }
 
+app.use("/api/analytics", analyticsRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/executions", executionRouter);
 app.use("/api/health", healthRouter);

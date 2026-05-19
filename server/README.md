@@ -50,10 +50,17 @@ Protected execution endpoints:
 - `POST /api/executions` validates and runs submitted code with the local
   runner, then persists the run metadata.
 
+Protected analytics endpoints:
+
+- `GET /api/analytics/summary` returns aggregate snippet, version, and
+  execution metrics for the current user.
+
 Phase 4 starts the history layer with the `snippet_versions` table. It stores
 immutable snippet snapshots. Snippet create/update responses include a
 `snippetVersion` object with version metadata. History endpoints let the client
-list version metadata separately from loading a full code snapshot.
+list version metadata separately from loading a full code snapshot. Analytics
+summary data is generated from MySQL aggregates and is scoped to the
+authenticated user.
 
 Socket.IO is attached to the same HTTP server as the Express app. Socket
 connections must provide the same JWT used by protected HTTP routes:

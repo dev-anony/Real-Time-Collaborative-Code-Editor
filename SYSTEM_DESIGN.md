@@ -409,6 +409,10 @@ Phase 4 includes a local `analytics/usage_report.py` script that reads MySQL,
 summarizes execution and snippet history with pandas, and writes JSON/CSV files
 under the ignored `analytics/output/` directory.
 
+The API also exposes `GET /api/analytics/summary` for authenticated dashboard
+views. It uses MySQL aggregate queries scoped to the current user rather than
+reading generated local report files.
+
 Initial metrics to track:
 
 - snippets created per language

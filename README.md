@@ -88,6 +88,7 @@ Started in this phase:
 - Editor execution panel displays recent persisted run history
 - Python/pandas analytics script generates local usage report files
 - Protected analytics summary endpoint exposes aggregate dashboard metrics
+- Editor dashboard shows aggregate snippet and execution metrics
 
 ## Repository structure
 

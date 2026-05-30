@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import LoadingScreen from "../components/LoadingScreen.jsx";
 import { editorLanguages, editorThemes } from "../config/editor.js";
 import { useEditorWorkspace } from "../hooks/useEditorWorkspace.js";
+import { getAnalyticsSummary } from "../lib/analyticsApi.js";
 import { executeCode, listExecutionRuns } from "../lib/executionApi.js";
 import {
   createSnippet,
@@ -85,6 +86,9 @@ const toRemoteCursorDecorations = (monaco, cursor) => {
 const formatExecutionValue = (value) =>
   value === null || value === undefined || value === "" ? "—" : value;
 
+const formatPercent = (value) =>
+  `${Math.round(Number(value || 0) * 100)}%`;
+
 const formatHistoryTimestamp = (value) => {
   if (!value) {
     return "Unknown time";
@@ -138,6 +142,8 @@ function EditorPage() {
   const [stdin, setStdin] = useState("");
   const [execution, setExecution] = useState(null);
   const [executionRuns, setExecutionRuns] = useState([]);
+  const [analyticsSummary, setAnalyticsSummary] = useState(null);
+  const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(false);
   const [isExecutionHistoryLoading, setIsExecutionHistoryLoading] =
     useState(false);
   const {
@@ -213,6 +219,19 @@ function EditorPage() {
     }
   }, [token]);
 
+  const refreshAnalyticsSummary = useCallback(async () => {
+    setIsAnalyticsLoading(true);
+
+    try {
+      const data = await getAnalyticsSummary({ token });
+      setAnalyticsSummary(data.summary);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setIsAnalyticsLoading(false);
+    }
+  }, [token]);
+
   useEffect(() => {
     const loadSnippetList = async () => {
       try {
@@ -230,6 +249,10 @@ function EditorPage() {
   useEffect(() => {
     refreshExecutionRuns();
   }, [refreshExecutionRuns]);
+
+  useEffect(() => {
+    refreshAnalyticsSummary();
+  }, [refreshAnalyticsSummary]);
 
   useEffect(() => {
     refreshSnippetVersions(selectedSnippet?.id);
@@ -388,6 +411,7 @@ function EditorPage() {
       setTitle(data.snippet.title);
       await refreshSnippets();
       await refreshSnippetVersions(data.snippet.id);
+      await refreshAnalyticsSummary();
       setMessage("Snippet saved.");
     } catch (error) {
       setMessage(error.message);
@@ -408,6 +432,7 @@ function EditorPage() {
       });
       startNewSnippet();
       await refreshSnippets();
+      await refreshAnalyticsSummary();
       setMessage("Snippet deleted.");
     } catch (error) {
       setMessage(error.message);
@@ -460,6 +485,7 @@ function EditorPage() {
 
       setExecution(data.execution);
       await refreshExecutionRuns();
+      await refreshAnalyticsSummary();
       setMessage(`Run finished: ${data.execution.resultStatus}`);
     } catch (error) {
       setMessage(error.message);
@@ -687,6 +713,46 @@ function EditorPage() {
                 ? `Last run: ${execution.resultStatus}`
                 : "Ready to run"}
           </div>
+        </section>
+
+        <section className="analytics-summary" aria-label="Usage analytics">
+          <div className="analytics-summary__header">
+            <strong>Usage dashboard</strong>
+            <span>
+              {isAnalyticsLoading ? "Refreshing..." : "Current workspace"}
+            </span>
+          </div>
+
+          {analyticsSummary ? (
+            <div className="analytics-summary__cards">
+              <article className="analytics-card">
+                <span>Snippets</span>
+                <strong>{analyticsSummary.snippets.total}</strong>
+              </article>
+              <article className="analytics-card">
+                <span>Versions</span>
+                <strong>{analyticsSummary.snippets.versions}</strong>
+              </article>
+              <article className="analytics-card">
+                <span>Runs</span>
+                <strong>{analyticsSummary.executions.total}</strong>
+              </article>
+              <article className="analytics-card">
+                <span>Success rate</span>
+                <strong>{formatPercent(analyticsSummary.executions.successRate)}</strong>
+              </article>
+              <article className="analytics-card">
+                <span>Avg duration</span>
+                <strong>
+                  {Math.round(analyticsSummary.executions.averageDurationMs)}ms
+                </strong>
+              </article>
+            </div>
+          ) : (
+            <p className="analytics-summary__empty">
+              Analytics appear after the summary endpoint responds.
+            </p>
+          )}
         </section>
 
         <section className="editor-surface" aria-label="Code editor">

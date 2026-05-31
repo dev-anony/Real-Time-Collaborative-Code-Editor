@@ -58,6 +58,9 @@ authenticated `/api/executions` endpoint and render run metadata, stdout,
 stderr, exit codes, signals, runtime error messages, and recent persisted runs
 in the result panel.
 
+The usage dashboard calls `/api/analytics/summary` and shows aggregate snippet,
+version, execution, language, and result-status metrics.
+
 ## Snippet API helpers
 
 `src/lib/snippetApi.js` centralizes snippet CRUD calls and the Phase 4 snippet

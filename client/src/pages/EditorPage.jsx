@@ -89,6 +89,14 @@ const formatExecutionValue = (value) =>
 const formatPercent = (value) =>
   `${Math.round(Number(value || 0) * 100)}%`;
 
+const toBreakdownEntries = (counts = {}) =>
+  Object.entries(counts)
+    .map(([label, count]) => ({ label, count }))
+    .sort(
+      (left, right) =>
+        right.count - left.count || left.label.localeCompare(right.label),
+    );
+
 const formatHistoryTimestamp = (value) => {
   if (!value) {
     return "Unknown time";
@@ -115,6 +123,24 @@ const getExecutionResultClassName = (execution) => {
     ? "execution-result execution-result--success"
     : "execution-result execution-result--error";
 };
+
+function AnalyticsBreakdown({ emptyLabel, entries, title }) {
+  return (
+    <section className="analytics-breakdown">
+      <strong>{title}</strong>
+      {entries.length === 0 ? (
+        <span>{emptyLabel}</span>
+      ) : (
+        entries.map((entry) => (
+          <div className="analytics-breakdown__row" key={entry.label}>
+            <span>{entry.label}</span>
+            <strong>{entry.count}</strong>
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
 
 function EditorPage() {
   const { token, user } = useAuth();
@@ -576,7 +602,7 @@ function EditorPage() {
                     </strong>
                     <span>{snippetVersion.changeType}</span>
                     <small>
-                    {formatHistoryTimestamp(snippetVersion.createdAt)}
+                      {formatHistoryTimestamp(snippetVersion.createdAt)}
                     </small>
                   </button>
                 );
@@ -724,30 +750,59 @@ function EditorPage() {
           </div>
 
           {analyticsSummary ? (
-            <div className="analytics-summary__cards">
-              <article className="analytics-card">
-                <span>Snippets</span>
-                <strong>{analyticsSummary.snippets.total}</strong>
-              </article>
-              <article className="analytics-card">
-                <span>Versions</span>
-                <strong>{analyticsSummary.snippets.versions}</strong>
-              </article>
-              <article className="analytics-card">
-                <span>Runs</span>
-                <strong>{analyticsSummary.executions.total}</strong>
-              </article>
-              <article className="analytics-card">
-                <span>Success rate</span>
-                <strong>{formatPercent(analyticsSummary.executions.successRate)}</strong>
-              </article>
-              <article className="analytics-card">
-                <span>Avg duration</span>
-                <strong>
-                  {Math.round(analyticsSummary.executions.averageDurationMs)}ms
-                </strong>
-              </article>
-            </div>
+            <>
+              <div className="analytics-summary__cards">
+                <article className="analytics-card">
+                  <span>Snippets</span>
+                  <strong>{analyticsSummary.snippets.total}</strong>
+                </article>
+                <article className="analytics-card">
+                  <span>Versions</span>
+                  <strong>{analyticsSummary.snippets.versions}</strong>
+                </article>
+                <article className="analytics-card">
+                  <span>Runs</span>
+                  <strong>{analyticsSummary.executions.total}</strong>
+                </article>
+                <article className="analytics-card">
+                  <span>Success rate</span>
+                  <strong>
+                    {formatPercent(analyticsSummary.executions.successRate)}
+                  </strong>
+                </article>
+                <article className="analytics-card">
+                  <span>Avg duration</span>
+                  <strong>
+                    {Math.round(analyticsSummary.executions.averageDurationMs)}
+                    ms
+                  </strong>
+                </article>
+              </div>
+
+              <div className="analytics-breakdowns">
+                <AnalyticsBreakdown
+                  emptyLabel="No snippets yet"
+                  entries={toBreakdownEntries(
+                    analyticsSummary.snippets.byLanguage,
+                  )}
+                  title="Snippet languages"
+                />
+                <AnalyticsBreakdown
+                  emptyLabel="No runs yet"
+                  entries={toBreakdownEntries(
+                    analyticsSummary.executions.byLanguage,
+                  )}
+                  title="Execution languages"
+                />
+                <AnalyticsBreakdown
+                  emptyLabel="No results yet"
+                  entries={toBreakdownEntries(
+                    analyticsSummary.executions.byResultStatus,
+                  )}
+                  title="Run results"
+                />
+              </div>
+            </>
           ) : (
             <p className="analytics-summary__empty">
               Analytics appear after the summary endpoint responds.

@@ -89,6 +89,7 @@ Started in this phase:
 - Python/pandas analytics script generates local usage report files
 - Protected analytics summary endpoint exposes aggregate dashboard metrics
 - Editor dashboard shows aggregate snippet and execution metrics
+- Dashboard breaks down snippet languages, execution languages, and run results
 
 ## Repository structure
 

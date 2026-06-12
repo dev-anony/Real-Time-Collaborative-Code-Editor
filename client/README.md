@@ -70,3 +70,7 @@ snippet request paths inline.
 The editor sidebar shows saved version metadata for the active snippet. Selecting
 a history entry loads its saved title, language, and code into the editor as an
 unsaved draft; saving afterward creates a fresh version snapshot.
+
+The dashboard and history panels are intentionally read-model UI: they consume
+protected API summaries and history endpoints, while MySQL remains the durable
+source of truth.

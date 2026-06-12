@@ -343,6 +343,67 @@ dashboards.
 - Run history stores submitted code and stdin; production retention policies
   should account for privacy and storage growth.
 
+## Current Phase 4 history and analytics design
+
+Phase 4 turns saved snippets and executions into a user-visible history and
+analytics layer. The goal is to make the application feel like a real coding
+workspace: users can inspect previous saves, recover older code, review recent
+runs, and see lightweight usage metrics.
+
+### Snippet version flow
+
+```text
+create or update snippet
+  -> validate title/language/code
+  -> open MySQL transaction
+  -> write current snippets row
+  -> insert immutable snippet_versions row
+  -> commit both writes together
+  -> return snippet and snippetVersion metadata
+```
+
+The `snippet_versions` table stores immutable snapshots:
+
+- snippet id and owner id
+- monotonically increasing version number
+- title, language, and code at save time
+- change type (`create` or `update`)
+- creation timestamp
+
+The client lists version metadata in the sidebar. Selecting a history entry
+loads the full snapshot into Monaco as an unsaved draft; saving that draft writes
+a new latest snippet version instead of mutating the old history row.
+
+### Run history flow
+
+Execution results are already stored in `execution_runs`. Phase 4 exposes recent
+runs in the editor so users can see language, result status, duration, and time
+without querying the database manually.
+
+The run history list intentionally omits submitted source and stdin. Those fields
+remain available in MySQL for analytics and audit-style exploration, but the UI
+keeps the recent-run summary lightweight.
+
+### Analytics paths
+
+Phase 4 has two analytics surfaces:
+
+- `analytics/usage_report.py` for local pandas-generated JSON/CSV reports
+- `GET /api/analytics/summary` for authenticated dashboard cards in the client
+
+Both read durable MySQL tables instead of transient websocket state. The API
+summary is scoped to the authenticated user and returns aggregate counts for:
+
+- snippets and snippet versions
+- executions, successful executions, success rate, and average duration
+- snippet languages
+- execution languages
+- execution result statuses
+
+The editor dashboard renders top-line cards plus simple breakdown panels. This
+keeps the dashboard explainable while still showing the shape of a production
+metrics feature.
+
 ## Planned Operational Transformation design
 
 The current operation event is intentionally shaped so OT can be added without
@@ -399,11 +460,11 @@ not enough for untrusted public traffic. A production version should move code
 execution into isolated workers that enforce CPU time, memory, filesystem,
 network, process count, and output limits at the operating-system boundary.
 
-## Planned analytics design
+## Current analytics design
 
 Analytics will be derived from durable operational tables such as run logs,
-language usage, errors, and session activity. Python with pandas can generate
-local reports first, then later feed a UI dashboard.
+language usage, errors, and session activity. Python with pandas generates local
+reports, and the API exposes a scoped summary for the in-app dashboard.
 
 Phase 4 includes a local `analytics/usage_report.py` script that reads MySQL,
 summarizes execution and snippet history with pandas, and writes JSON/CSV files
@@ -413,21 +474,21 @@ The API also exposes `GET /api/analytics/summary` for authenticated dashboard
 views. It uses MySQL aggregate queries scoped to the current user rather than
 reading generated local report files.
 
-Initial metrics to track:
+Current metrics:
 
 - snippets created per language
 - execution count per language
 - compile/runtime error rates
 - average execution duration
-- active users per day
+- snippet version counts
 
 ## Current tradeoffs
 
 - JWTs are persisted in browser storage for simplicity. This is acceptable for
   the learning build, but production deployments should revisit cookie strategy,
   refresh tokens, and XSS hardening.
-- Snippets are saved as full document snapshots. Collaboration will later need
-  operation streams and versioning.
+- Snippet saves now have immutable snapshot history, but collaboration will
+  later need durable operation streams for true multi-user replay.
 - The API and WebSocket server are not separated yet. That split can wait until
   the real-time implementation creates enough pressure to justify it.
 - No Docker is used by project choice, so local setup depends on a developer
@@ -441,3 +502,4 @@ Initial metrics to track:
 - Use Upstash Redis for live room coordination and scaling, not permanent
   storage.
 - Treat code execution as hostile input from day one.
+- Introduce Redis only for live collaboration coordination, not durable history.

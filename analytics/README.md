@@ -32,3 +32,5 @@ Generated files are ignored by Git:
 - `snippet_version_counts.csv`
 
 These files are intended for local dashboard prototyping and interview demos.
+The in-app dashboard does not read these generated files; it uses the protected
+`GET /api/analytics/summary` endpoint for live MySQL aggregates.

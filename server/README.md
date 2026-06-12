@@ -55,12 +55,15 @@ Protected analytics endpoints:
 - `GET /api/analytics/summary` returns aggregate snippet, version, and
   execution metrics for the current user.
 
-Phase 4 starts the history layer with the `snippet_versions` table. It stores
+Phase 4 adds the history layer with the `snippet_versions` table. It stores
 immutable snippet snapshots. Snippet create/update responses include a
 `snippetVersion` object with version metadata. History endpoints let the client
 list version metadata separately from loading a full code snapshot. Analytics
 summary data is generated from MySQL aggregates and is scoped to the
 authenticated user.
+
+Snippet history and execution history are durable MySQL records. Socket.IO room
+state remains in memory until the later Redis scaling phase.
 
 Socket.IO is attached to the same HTTP server as the Express app. Socket
 connections must provide the same JWT used by protected HTTP routes:

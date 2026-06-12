@@ -8,6 +8,8 @@ editor route, Monaco-powered editing, and snippet persistence in MySQL. Phase 2
 adds authenticated realtime collaboration rooms, presence, remote cursors, and a
 basic server-ordered text operation protocol. Phase 3 adds authenticated local
 code execution for JavaScript, Python, and C++ with persisted run history.
+Phase 4 adds snippet version history, run history polish, pandas reports, and
+an authenticated analytics dashboard.
 
 ## Phase 1 status
 
@@ -26,7 +28,6 @@ Not included yet:
 
 - Redis or Upstash integration
 - Full Operational Transformation for concurrent edit conflicts
-- Dashboards or analytics scripts
 
 ## Phase 2 status
 
@@ -77,7 +78,7 @@ Current execution limits:
 
 ## Phase 4 status
 
-Started in this phase:
+Completed in this phase:
 
 - MySQL `snippet_versions` schema for immutable snippet save snapshots
 - Snippet create/update transactions now persist version metadata
@@ -90,6 +91,7 @@ Started in this phase:
 - Protected analytics summary endpoint exposes aggregate dashboard metrics
 - Editor dashboard shows aggregate snippet and execution metrics
 - Dashboard breaks down snippet languages, execution languages, and run results
+- Phase 4 history and analytics design documentation
 
 ## Repository structure
 
@@ -307,14 +309,33 @@ After Phase 1 and Phase 2 verification passes:
 9. Run code that loops too long and confirm timeout status renders.
 10. Call `GET /api/executions` and confirm recent runs are returned.
 
+## Manual Phase 4 verification checklist
+
+After Phase 3 verification passes:
+
+1. Run the latest database migrations.
+2. Save a new snippet and confirm the sidebar history shows `v1`.
+3. Edit and save the same snippet again and confirm a new version appears.
+4. Select an older history entry and confirm it loads as an unsaved draft.
+5. Save the restored draft and confirm it creates a fresh latest version.
+6. Run code a few times with mixed success/error outcomes.
+7. Confirm the execution panel shows recent persisted runs.
+8. Confirm the usage dashboard updates snippet, version, run, and success-rate
+   metrics.
+9. Call `GET /api/analytics/summary` with a Bearer token and confirm aggregate
+   metrics are returned.
+10. Optionally install analytics dependencies and run
+    `python analytics/usage_report.py --env server/.env --output analytics/output`
+    to generate local JSON/CSV reports.
+
 ## Next roadmap phase
 
-Phase 4 adds database-backed history and analytics polish:
+Phase 5 adds polish and system design hardening:
 
-- snippet/run history refinements
-- Python pandas usage analytics
-- language and error-rate dashboard UI
-- additional MySQL query/reporting helpers
+- Upstash Redis configuration and room-state caching path
+- realtime scaling notes for Socket.IO pub/sub
+- final `SYSTEM_DESIGN.md` polish for OT, scaling, and sandboxing
+- production-readiness notes and interview walkthrough cleanup
 
 See `SYSTEM_DESIGN.md` for the architectural notes that will guide those
 changes.

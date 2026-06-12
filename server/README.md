@@ -261,6 +261,11 @@ working without Docker or a local Redis process.
 The wrapper returns `null` when Redis is not configured, so callers can keep a
 safe in-memory fallback path.
 
+Realtime room handlers use the Redis helper to cache room snapshots containing
+the room id, current presence members, document version, and cache timestamp.
+Snapshots are refreshed on joins, leaves, and accepted document operations, then
+deleted when the last member leaves a room.
+
 ## Database setup
 
 Create the database named by `DB_NAME`, configure the `DB_*` environment

@@ -99,6 +99,7 @@ Started in this phase:
 
 - Upstash Redis environment configuration for realtime room-state caching
 - Upstash Redis REST helper with safe disabled-mode fallback
+- Realtime room presence/version snapshots are cached in Redis when configured
 
 ## Repository structure
 

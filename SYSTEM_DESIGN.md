@@ -449,6 +449,11 @@ The server wraps Upstash's REST API behind a tiny cache helper. If Redis is not
 configured, helper calls return `null`, which keeps the existing in-memory
 single-process path available for local development.
 
+Phase 5 room handlers cache active room snapshots on joins, leaves, and accepted
+document operations. A snapshot contains the room id, presence members, current
+document version, and cache timestamp. When the last member leaves a room, the
+cached snapshot is deleted.
+
 Expected Redis responsibilities:
 
 - active room metadata

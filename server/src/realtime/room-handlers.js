@@ -1,5 +1,10 @@
 import { findSnippetById } from "../repositories/snippet.repository.js";
 import { validateSnippetId } from "../validators/snippet.validator.js";
+import {
+  deleteCachedRoomState,
+  readCachedRoomState,
+  writeCachedRoomState,
+} from "./room-state-cache.js";
 
 const buildRoomName = (snippetId) => `snippet:${snippetId}`;
 const roomMembers = new Map();
@@ -97,6 +102,13 @@ const normalizeTextOperation = (operation) => {
 const getPresenceMembers = (roomId) =>
   Array.from(roomMembers.get(roomId)?.values() || []);
 
+const persistRoomState = (roomId) =>
+  writeCachedRoomState({
+    roomId,
+    members: getPresenceMembers(roomId),
+    version: getRoomVersion(roomId),
+  });
+
 const addPresenceMember = (roomId, socket) => {
   const members = roomMembers.get(roomId) || new Map();
   const member = {
@@ -111,7 +123,7 @@ const addPresenceMember = (roomId, socket) => {
   return member;
 };
 
-const removePresenceMember = (roomId, socketId) => {
+const removePresenceMember = async (roomId, socketId) => {
   const members = roomMembers.get(roomId);
 
   if (!members) {
@@ -123,7 +135,11 @@ const removePresenceMember = (roomId, socketId) => {
   if (members.size === 0) {
     roomMembers.delete(roomId);
     roomVersions.delete(roomId);
+    await deleteCachedRoomState(roomId);
+    return;
   }
+
+  await persistRoomState(roomId);
 };
 
 const emitPresenceUpdate = (io, roomId) => {
@@ -134,14 +150,14 @@ const emitPresenceUpdate = (io, roomId) => {
   });
 };
 
-const leaveActiveRoom = (io, socket, reason = "leave") => {
+const leaveActiveRoom = async (io, socket, reason = "leave") => {
   const activeRoom = socket.data.activeRoom;
 
   if (!activeRoom) {
     return null;
   }
 
-  removePresenceMember(activeRoom.id, socket.id);
+  await removePresenceMember(activeRoom.id, socket.id);
   socket.leave(activeRoom.id);
   socket.data.activeRoom = null;
 
@@ -174,11 +190,12 @@ export const registerRoomHandlers = (io, socket) => {
       const roomName = buildRoomName(snippet.id);
 
       if (socket.data.activeRoom?.id === roomName) {
+        const cachedState = await readCachedRoomState(roomName);
         const existingPayload = {
           success: true,
           ...roomPayload({ roomName, snippet, socket }),
           members: getPresenceMembers(roomName),
-          version: getRoomVersion(roomName),
+          version: cachedState?.version ?? getRoomVersion(roomName),
           alreadyJoined: true,
         };
 
@@ -186,10 +203,15 @@ export const registerRoomHandlers = (io, socket) => {
         return;
       }
 
-      leaveActiveRoom(io, socket, "switch-room");
+      await leaveActiveRoom(io, socket, "switch-room");
 
       await socket.join(roomName);
       const member = addPresenceMember(roomName, socket);
+      const cachedState = await readCachedRoomState(roomName);
+
+      if (Number.isSafeInteger(cachedState?.version)) {
+        roomVersions.set(roomName, cachedState.version);
+      }
 
       const joinedPayload = {
         success: true,
@@ -201,6 +223,7 @@ export const registerRoomHandlers = (io, socket) => {
       };
 
       socket.data.activeRoom = joinedPayload.room;
+      await persistRoomState(roomName);
       socket.emit("room:joined", joinedPayload);
       socket.to(roomName).emit("room:member-joined", joinedPayload);
       emitPresenceUpdate(io, roomName);
@@ -213,8 +236,8 @@ export const registerRoomHandlers = (io, socket) => {
     }
   });
 
-  socket.on("room:leave", (_payload, callback) => {
-    const leftPayload = leaveActiveRoom(io, socket);
+  socket.on("room:leave", async (_payload, callback) => {
+    const leftPayload = await leaveActiveRoom(io, socket);
 
     if (!leftPayload) {
       acknowledge(callback, {
@@ -261,7 +284,7 @@ export const registerRoomHandlers = (io, socket) => {
     });
   });
 
-  socket.on("document:operation", (payload, callback) => {
+  socket.on("document:operation", async (payload, callback) => {
     const activeRoom = socket.data.activeRoom;
 
     if (!activeRoom || payload?.roomId !== activeRoom.id) {
@@ -311,6 +334,7 @@ export const registerRoomHandlers = (io, socket) => {
     };
 
     socket.to(activeRoom.id).emit("document:operation", operationPayload);
+    await persistRoomState(activeRoom.id);
     acknowledge(callback, {
       success: true,
       operationId,
@@ -319,6 +343,6 @@ export const registerRoomHandlers = (io, socket) => {
   });
 
   socket.on("disconnecting", (reason) => {
-    leaveActiveRoom(io, socket, reason);
+    void leaveActiveRoom(io, socket, reason);
   });
 };

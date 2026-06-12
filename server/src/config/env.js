@@ -69,4 +69,17 @@ export const env = Object.freeze({
       cppCompiler: process.env.EXECUTION_CPP_COMPILER || "g++",
     }),
   }),
+  redis: Object.freeze({
+    restUrl: process.env.UPSTASH_REDIS_REST_URL || "",
+    restToken: process.env.UPSTASH_REDIS_REST_TOKEN || "",
+    roomStateTtlSeconds: parseInteger(
+      "REDIS_ROOM_STATE_TTL_SECONDS",
+      process.env.REDIS_ROOM_STATE_TTL_SECONDS || "3600",
+      { min: 60, max: 86400 },
+    ),
+    isConfigured: Boolean(
+      process.env.UPSTASH_REDIS_REST_URL &&
+        process.env.UPSTASH_REDIS_REST_TOKEN,
+    ),
+  }),
 });

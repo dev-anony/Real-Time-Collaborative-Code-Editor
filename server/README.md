@@ -241,6 +241,21 @@ language, code, stdin, result status, stdout/stderr, exit metadata, timing, and
 owner id. Repository list responses intentionally omit source code and stdin;
 the table keeps them available for later run-history and analytics features.
 
+## Redis configuration
+
+Phase 5 introduces optional Upstash Redis configuration for realtime room-state
+caching.
+
+Environment variables:
+
+- `UPSTASH_REDIS_REST_URL` is the Upstash REST endpoint.
+- `UPSTASH_REDIS_REST_TOKEN` authenticates REST calls.
+- `REDIS_ROOM_STATE_TTL_SECONDS` controls how long cached room snapshots live.
+
+When the Upstash URL or token is missing, Redis is treated as disabled and the
+server continues using in-memory room state. This keeps local development
+working without Docker or a local Redis process.
+
 ## Database setup
 
 Create the database named by `DB_NAME`, configure the `DB_*` environment

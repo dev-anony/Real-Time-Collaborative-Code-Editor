@@ -440,14 +440,18 @@ version number.
 
 ## Planned Redis and scaling design
 
-Upstash Redis will be used later for active room state and Socket.IO scaling.
+Upstash Redis is introduced in Phase 5 as an optional realtime coordination
+layer. Local single-process development can still run without Redis; when
+`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are present, the server
+can cache active room snapshots with a configurable TTL.
 
 Expected Redis responsibilities:
 
 - active room metadata
 - short-lived presence data
 - document version snapshots for hot rooms
-- pub/sub fan-out between multiple API/WebSocket instances
+- pub/sub fan-out between multiple API/WebSocket instances in a later scaling
+  step
 
 Durable user data, snippets, run history, and analytics inputs should remain in
 MySQL. Redis should speed up live collaboration, not become the source of truth

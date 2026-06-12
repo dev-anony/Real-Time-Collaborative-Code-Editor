@@ -24,7 +24,7 @@ Completed in this phase:
 - Authenticated snippet create, list, load, update, and delete flow
 - Documentation for setup, verification, and the current system design
 
-Not included yet:
+Not included in Phase 1:
 
 - Redis or Upstash integration
 - Full Operational Transformation for concurrent edit conflicts
@@ -93,6 +93,12 @@ Completed in this phase:
 - Dashboard breaks down snippet languages, execution languages, and run results
 - Phase 4 history and analytics design documentation
 
+## Phase 5 status
+
+Started in this phase:
+
+- Upstash Redis environment configuration for realtime room-state caching
+
 ## Repository structure
 
 ```text
@@ -149,9 +155,16 @@ VITE_API_URL=http://localhost:5000/api
 VITE_SOCKET_URL=http://localhost:5000
 ```
 
-Upstash Redis values are intentionally reserved for the later real-time scaling
-phase. They are listed in `.env.example` now so the config surface is predictable
-when Redis is introduced.
+Optional Upstash Redis values for Phase 5 realtime scaling:
+
+```env
+UPSTASH_REDIS_REST_URL=https://your-upstash-endpoint
+UPSTASH_REDIS_REST_TOKEN=replace_with_upstash_token
+REDIS_ROOM_STATE_TTL_SECONDS=3600
+```
+
+Redis is optional for local single-process development. Without these values,
+the server keeps using in-memory realtime room state.
 
 ## Database setup
 

@@ -98,6 +98,7 @@ Completed in this phase:
 Started in this phase:
 
 - Upstash Redis environment configuration for realtime room-state caching
+- Upstash Redis REST helper with safe disabled-mode fallback
 
 ## Repository structure
 

@@ -7,6 +7,7 @@ real-time collaboration.
 
 ```text
 src/
+|-- cache/        Optional Redis cache helpers
 |-- config/       Environment and service configuration
 |-- controllers/  HTTP request handlers
 |-- database/     SQL migrations and migration runner
@@ -255,6 +256,10 @@ Environment variables:
 When the Upstash URL or token is missing, Redis is treated as disabled and the
 server continues using in-memory room state. This keeps local development
 working without Docker or a local Redis process.
+
+`src/cache/upstash-redis.js` wraps the Upstash REST API with small JSON helpers.
+The wrapper returns `null` when Redis is not configured, so callers can keep a
+safe in-memory fallback path.
 
 ## Database setup
 

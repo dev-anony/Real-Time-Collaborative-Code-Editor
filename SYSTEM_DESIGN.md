@@ -445,6 +445,10 @@ layer. Local single-process development can still run without Redis; when
 `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are present, the server
 can cache active room snapshots with a configurable TTL.
 
+The server wraps Upstash's REST API behind a tiny cache helper. If Redis is not
+configured, helper calls return `null`, which keeps the existing in-memory
+single-process path available for local development.
+
 Expected Redis responsibilities:
 
 - active room metadata

@@ -266,6 +266,11 @@ the room id, current presence members, document version, and cache timestamp.
 Snapshots are refreshed on joins, leaves, and accepted document operations, then
 deleted when the last member leaves a room.
 
+`src/realtime/scaling.js` exposes the current realtime scaling mode to the
+Socket.IO bootstrap. Today it reports `single-process` or `redis-ready` and adds
+that value to the `server:ready` payload; a later adapter can attach Redis
+pub/sub at this seam without rewriting room handlers.
+
 ## Database setup
 
 Create the database named by `DB_NAME`, configure the `DB_*` environment

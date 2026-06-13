@@ -3,6 +3,7 @@ import { Server } from "socket.io";
 import { env } from "../config/env.js";
 import { authenticateSocket } from "./authenticate-socket.js";
 import { registerRoomHandlers } from "./room-handlers.js";
+import { configureRealtimeScaling } from "./scaling.js";
 
 export const createSocketServer = (httpServer) => {
   const io = new Server(httpServer, {
@@ -11,6 +12,8 @@ export const createSocketServer = (httpServer) => {
       credentials: true,
     },
   });
+
+  const scaling = configureRealtimeScaling(io);
 
   io.use(authenticateSocket);
 
@@ -23,6 +26,7 @@ export const createSocketServer = (httpServer) => {
       socketId: socket.id,
       user: socket.data.user,
       connectedAt: new Date().toISOString(),
+      realtimeMode: scaling.mode,
     });
 
     registerRoomHandlers(io, socket);

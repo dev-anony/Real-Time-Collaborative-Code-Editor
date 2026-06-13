@@ -454,6 +454,11 @@ document operations. A snapshot contains the room id, presence members, current
 document version, and cache timestamp. When the last member leaves a room, the
 cached snapshot is deleted.
 
+The Socket.IO bootstrap now calls a realtime scaling seam that reports
+`single-process` or `redis-ready` mode. It does not yet install a multi-node
+Socket.IO adapter; it makes the future pub/sub boundary explicit while keeping
+current behavior stable.
+
 Expected Redis responsibilities:
 
 - active room metadata

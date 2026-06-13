@@ -95,13 +95,14 @@ Completed in this phase:
 
 ## Phase 5 status
 
-Started in this phase:
+Completed in this phase:
 
 - Upstash Redis environment configuration for realtime room-state caching
 - Upstash Redis REST helper with safe disabled-mode fallback
 - Realtime room presence/version snapshots are cached in Redis when configured
 - Socket.IO bootstrap exposes a realtime scaling mode seam for future adapters
 - System design now documents OT, Redis scaling, and sandbox hardening paths
+- Final Phase 5 verification checklist and post-roadmap hardening notes
 
 ## Repository structure
 
@@ -345,14 +346,33 @@ After Phase 3 verification passes:
     `python analytics/usage_report.py --env server/.env --output analytics/output`
     to generate local JSON/CSV reports.
 
-## Next roadmap phase
+## Manual Phase 5 verification checklist
 
-Phase 5 adds polish and system design hardening:
+After Phase 5 changes are committed:
 
-- Upstash Redis configuration and room-state caching path
-- realtime scaling notes for Socket.IO pub/sub
-- final `SYSTEM_DESIGN.md` polish for OT, scaling, and sandboxing
-- production-readiness notes and interview walkthrough cleanup
+1. Confirm `.env.example` includes the Upstash REST URL, token, and room-state
+   TTL variables.
+2. Start the server without Upstash values and confirm local single-process
+   collaboration still works.
+3. Configure Upstash values and confirm the `server:ready` payload reports
+   `realtimeMode: "redis-ready"`.
+4. Join a saved snippet room and confirm users, presence, cursors, and edits
+   still sync normally.
+5. Send edits and confirm the room version advances after accepted operations.
+6. Confirm Redis room snapshots are short-lived coordination state while MySQL
+   remains the durable source of truth.
+7. Review `SYSTEM_DESIGN.md` for the OT, Redis scaling, and sandboxing
+   interview walkthrough.
+
+## Beyond Phase 5
+
+The planned roadmap is complete. Strong next hardening steps are:
+
+- Full OT transform logic for concurrent overlapping edits
+- Socket.IO Redis adapter or equivalent pub/sub bridge for multi-node scaling
+- Stronger production sandbox isolation for untrusted code execution
+- Deployment, monitoring, rate limiting, and security hardening
+- Interview walkthrough cleanup with diagrams, tradeoffs, and demo script
 
 See `SYSTEM_DESIGN.md` for the architectural notes that will guide those
 changes.

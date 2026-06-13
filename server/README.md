@@ -271,6 +271,10 @@ Socket.IO bootstrap. Today it reports `single-process` or `redis-ready` and adds
 that value to the `server:ready` payload; a later adapter can attach Redis
 pub/sub at this seam without rewriting room handlers.
 
+This completes the Phase 5 Redis seam without requiring Docker or a local Redis
+process. The current implementation caches room snapshots only; multi-node
+Socket.IO pub/sub remains a future production hardening step.
+
 See `SYSTEM_DESIGN.md` for the detailed OT, Redis scaling, and execution
 sandboxing paths.
 

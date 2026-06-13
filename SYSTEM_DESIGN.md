@@ -479,6 +479,12 @@ The Socket.IO bootstrap now calls a realtime scaling seam that reports
 Socket.IO adapter; it makes the future pub/sub boundary explicit while keeping
 current behavior stable.
 
+Phase 5 is complete at the coordination layer: configuration, the Upstash REST
+helper, room snapshot caching, and the scaling seam are implemented. The
+remaining scaling work is intentionally separated into a later production
+hardening step so the current single-process behavior stays easy to run and
+explain.
+
 ### Redis responsibilities
 
 - active room metadata
@@ -566,12 +572,12 @@ Current metrics:
 - No Docker is used by project choice, so local setup depends on a developer
   managed MySQL installation.
 
-## Design goals for upcoming commits
+## Remaining hardening goals
 
 - Keep real-time collaboration explainable before making it clever.
 - Make the server authoritative for document versions.
 - Keep MySQL as the durable source of truth.
-- Use Upstash Redis for live room coordination and scaling, not permanent
-  storage.
+- Extend Upstash Redis from room snapshots into pub/sub only when multiple
+  API/WebSocket instances need it.
 - Treat code execution as hostile input from day one.
-- Introduce Redis only for live collaboration coordination, not durable history.
+- Keep Redis limited to live collaboration coordination, not durable history.

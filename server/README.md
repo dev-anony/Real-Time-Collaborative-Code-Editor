@@ -271,6 +271,9 @@ Socket.IO bootstrap. Today it reports `single-process` or `redis-ready` and adds
 that value to the `server:ready` payload; a later adapter can attach Redis
 pub/sub at this seam without rewriting room handlers.
 
+See `SYSTEM_DESIGN.md` for the detailed OT, Redis scaling, and execution
+sandboxing paths.
+
 ## Database setup
 
 Create the database named by `DB_NAME`, configure the `DB_*` environment

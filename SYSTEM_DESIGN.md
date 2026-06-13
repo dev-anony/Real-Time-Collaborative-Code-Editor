@@ -404,10 +404,13 @@ The editor dashboard renders top-line cards plus simple breakdown panels. This
 keeps the dashboard explainable while still showing the shape of a production
 metrics feature.
 
-## Planned Operational Transformation design
+## Operational Transformation design path
 
 The current operation event is intentionally shaped so OT can be added without
-rewriting the socket contract. A future OT operation can be represented as:
+rewriting the socket contract. The server already assigns an authoritative room
+version and operation id for each accepted document operation.
+
+A production OT operation can be represented as:
 
 ```json
 {
@@ -420,6 +423,17 @@ rewriting the socket contract. A future OT operation can be represented as:
 ```
 
 Delete operations follow the same shape with `length` instead of `text`.
+
+### Server responsibilities
+
+The server should remain the authority for:
+
+- validating operation shape and room ownership
+- comparing `baseVersion` to the current room version
+- transforming stale operations against accepted operations after `baseVersion`
+- assigning the next version
+- broadcasting only accepted operations
+- persisting durable operation history when operation replay is introduced
 
 ### OT rule of thumb
 
@@ -438,7 +452,13 @@ The server should remain the authority. Clients send operations, the server
 transforms and accepts them, then broadcasts accepted operations with the new
 version number.
 
-## Planned Redis and scaling design
+### Current OT boundary
+
+The current implementation is server-ordered but not fully transformed. This is
+intentional for the interview build: it demonstrates the room/version contract
+and leaves a clear next step for true concurrent edit conflict resolution.
+
+## Redis and realtime scaling design
 
 Upstash Redis is introduced in Phase 5 as an optional realtime coordination
 layer. Local single-process development can still run without Redis; when
@@ -459,7 +479,7 @@ The Socket.IO bootstrap now calls a realtime scaling seam that reports
 Socket.IO adapter; it makes the future pub/sub boundary explicit while keeping
 current behavior stable.
 
-Expected Redis responsibilities:
+### Redis responsibilities
 
 - active room metadata
 - short-lived presence data
@@ -471,12 +491,46 @@ Durable user data, snippets, run history, and analytics inputs should remain in
 MySQL. Redis should speed up live collaboration, not become the source of truth
 for permanent data.
 
+### Scaling path
+
+The intended multi-instance path is:
+
+```text
+browser clients
+  -> load balancer
+  -> API/WebSocket instances
+  -> Socket.IO Redis adapter or equivalent pub/sub bridge
+  -> Upstash Redis for room coordination
+  -> MySQL for durable data
+```
+
+Redis should carry ephemeral coordination messages and hot room snapshots. MySQL
+should continue to own users, snippets, snippet versions, execution runs, and
+analytics inputs.
+
 ## Future execution hardening
 
 The current runner keeps the API process safe from direct execution, but it is
 not enough for untrusted public traffic. A production version should move code
 execution into isolated workers that enforce CPU time, memory, filesystem,
 network, process count, and output limits at the operating-system boundary.
+
+### Production sandbox path
+
+A safer production execution path would be:
+
+```text
+API accepts run request
+  -> persist queued job
+  -> enqueue work for isolated runner
+  -> runner executes in container/microVM/judge sandbox
+  -> runner writes structured result
+  -> API returns/polls persisted result
+```
+
+The runner boundary should prevent user programs from reading application
+secrets, reaching the private network, exhausting disk, spawning unlimited
+processes, or running past CPU and memory limits.
 
 ## Current analytics design
 

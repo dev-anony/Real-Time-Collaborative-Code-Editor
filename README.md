@@ -101,6 +101,7 @@ Started in this phase:
 - Upstash Redis REST helper with safe disabled-mode fallback
 - Realtime room presence/version snapshots are cached in Redis when configured
 - Socket.IO bootstrap exposes a realtime scaling mode seam for future adapters
+- System design now documents OT, Redis scaling, and sandbox hardening paths
 
 ## Repository structure
 

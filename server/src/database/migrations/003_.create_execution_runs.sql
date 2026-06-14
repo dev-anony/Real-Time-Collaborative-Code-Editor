@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS execution_runs (
   stdout MEDIUMTEXT NOT NULL,
   stderr MEDIUMTEXT NOT NULL,
   exit_code INT NULL,
-  signal VARCHAR(50) NULL,
+  `signal` VARCHAR(50) NULL,
   duration_ms INT UNSIGNED NULL,
   error_message TEXT NULL,
   created_at DATETIME(3) NOT NULL,

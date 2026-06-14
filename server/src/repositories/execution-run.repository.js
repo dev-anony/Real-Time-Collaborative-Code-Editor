@@ -37,13 +37,14 @@ export const findExecutionRunByJobId = async (jobId, userId) => {
 };
 
 export const listExecutionRunsByUser = async (userId, limit = 20) => {
+  const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
   const [rows] = await databasePool.execute(
     `SELECT ${executionRunColumns}
     FROM execution_runs
     WHERE user_id = ?
     ORDER BY created_at DESC, id DESC
-    LIMIT ?`,
-    [userId, limit],
+    LIMIT ${safeLimit}`,
+    [userId],
   );
 
   return rows;

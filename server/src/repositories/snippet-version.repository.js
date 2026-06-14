@@ -44,13 +44,14 @@ export const listSnippetVersions = async ({
   userId,
   limit = 20,
 }) => {
+  const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
   const [rows] = await databasePool.execute(
     `SELECT ${snippetVersionColumns}
     FROM snippet_versions
     WHERE snippet_id = ? AND user_id = ?
     ORDER BY version_number DESC
-    LIMIT ?`,
-    [snippetId, userId, limit],
+    LIMIT ${safeLimit}`,
+    [snippetId, userId],
   );
 
   return rows;

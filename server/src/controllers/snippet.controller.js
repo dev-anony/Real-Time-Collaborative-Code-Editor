@@ -1,9 +1,15 @@
 import { AppError } from "../errors/app-error.js";
 import { withTransaction } from "../database/transaction.js";
+import { findUserByEmail } from "../repositories/user.repository.js";
+import {
+  addSnippetCollaborator,
+  listSnippetCollaborators,
+} from "../repositories/snippet-collaborator.repository.js";
 import {
   createSnippet,
   deleteSnippet,
   findSnippetById,
+  findSnippetOwnedByUser,
   listSnippetsByUser,
   updateSnippet,
 } from "../repositories/snippet.repository.js";
@@ -14,6 +20,7 @@ import {
   snippetVersionChangeTypes,
 } from "../repositories/snippet-version.repository.js";
 import {
+  validateCollaboratorInput,
   validateSnippetId,
   validateSnippetInput,
 } from "../validators/snippet.validator.js";
@@ -73,7 +80,6 @@ export const listSnippetHistory = async (request, response) => {
 
   const snippetVersions = await listSnippetVersions({
     snippetId: id,
-    userId: request.auth.userId,
     limit: parseHistoryLimit(request.query.limit),
   });
 
@@ -86,10 +92,15 @@ export const listSnippetHistory = async (request, response) => {
 export const getSnippetHistoryVersion = async (request, response) => {
   const id = validateSnippetId(request.params.id);
   const versionId = validateSnippetId(request.params.versionId);
+  const snippet = await findSnippetById(id, request.auth.userId);
+
+  if (!snippet) {
+    throw notFoundError();
+  }
+
   const snippetVersion = await findSnippetVersionDetail({
     snippetId: id,
     versionId,
-    userId: request.auth.userId,
   });
 
   if (!snippetVersion) {
@@ -184,4 +195,57 @@ export const removeSnippet = async (request, response) => {
   }
 
   response.status(204).send();
+};
+
+export const listCollaborators = async (request, response) => {
+  const id = validateSnippetId(request.params.id);
+  const snippet = await findSnippetById(id, request.auth.userId);
+
+  if (!snippet) {
+    throw notFoundError();
+  }
+
+  const collaborators = await listSnippetCollaborators(id);
+
+  response.status(200).json({
+    success: true,
+    data: { snippet, collaborators },
+  });
+};
+
+export const addCollaborator = async (request, response) => {
+  const id = validateSnippetId(request.params.id);
+  const { email } = validateCollaboratorInput(request.body);
+  const snippet = await findSnippetOwnedByUser(id, request.auth.userId);
+
+  if (!snippet) {
+    throw notFoundError();
+  }
+
+  const user = await findUserByEmail(email);
+
+  if (!user) {
+    throw new AppError("No registered user found for that email", {
+      statusCode: 404,
+      code: "COLLABORATOR_NOT_FOUND",
+    });
+  }
+
+  if (user.id === request.auth.userId) {
+    throw new AppError("You already own this snippet", {
+      statusCode: 400,
+      code: "CANNOT_SHARE_WITH_SELF",
+    });
+  }
+
+  const collaborators = await addSnippetCollaborator({
+    snippetId: id,
+    userId: user.id,
+    createdBy: request.auth.userId,
+  });
+
+  response.status(201).json({
+    success: true,
+    data: { snippet, collaborators },
+  });
 };

@@ -38,3 +38,13 @@ export const listSnippetVersions = ({ token, snippetId, limit = 20 }) => {
 
 export const getSnippetVersion = ({ token, snippetId, versionId }) =>
   apiRequest(`/snippets/${snippetId}/versions/${versionId}`, { token });
+
+export const listSnippetCollaborators = ({ token, snippetId }) =>
+  apiRequest(`/snippets/${snippetId}/collaborators`, { token });
+
+export const addSnippetCollaborator = ({ token, snippetId, email }) =>
+  apiRequest(`/snippets/${snippetId}/collaborators`, {
+    token,
+    method: "POST",
+    body: { email },
+  });

@@ -1,6 +1,7 @@
 import { AppError } from "../errors/app-error.js";
 
 const supportedLanguages = new Set(["javascript", "python", "cpp"]);
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const validationError = (details) =>
   new AppError("Invalid snippet input", {
@@ -45,4 +46,22 @@ export const validateSnippetInput = (input) => {
   }
 
   return { title, language, code };
+};
+
+export const validateCollaboratorInput = (input) => {
+  const email =
+    typeof input?.email === "string" ? input.email.trim().toLowerCase() : "";
+  const errors = {};
+
+  if (!email) {
+    errors.email = "Email is required";
+  } else if (email.length > 255 || !EMAIL_PATTERN.test(email)) {
+    errors.email = "Enter a valid email address";
+  }
+
+  if (Object.keys(errors).length > 0) {
+    throw validationError(errors);
+  }
+
+  return { email };
 };

@@ -8,10 +8,12 @@ import { useEditorWorkspace } from "../hooks/useEditorWorkspace.js";
 import { getAnalyticsSummary } from "../lib/analyticsApi.js";
 import { executeCode, listExecutionRuns } from "../lib/executionApi.js";
 import {
+  addSnippetCollaborator,
   createSnippet,
   deleteSnippet,
   getSnippet,
   getSnippetVersion,
+  listSnippetCollaborators,
   listSnippetVersions,
   listSnippets,
   updateSnippet,
@@ -25,6 +27,37 @@ const getInitials = (name = "") =>
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("") || "?";
+
+const sidebarTabs = Object.freeze([
+  { id: "snippets", label: "Snippets" },
+  { id: "share", label: "Share" },
+  { id: "history", label: "History" },
+]);
+
+const avatarColorClasses = Object.freeze([
+  "collaborator-avatar--blue",
+  "collaborator-avatar--violet",
+  "collaborator-avatar--emerald",
+  "collaborator-avatar--amber",
+  "collaborator-avatar--rose",
+  "collaborator-avatar--cyan",
+]);
+
+const getAvatarColorClassName = (userId = "") => {
+  const value = String(userId);
+  const colorIndex =
+    Array.from(value).reduce(
+      (total, character) => total + character.charCodeAt(0),
+      0,
+    ) % avatarColorClasses.length;
+
+  return avatarColorClasses[colorIndex];
+};
+
+const getSidebarTabClassName = (activeTab, tabId) =>
+  activeTab === tabId
+    ? "snippet-sidebar__tab snippet-sidebar__tab--active"
+    : "snippet-sidebar__tab";
 
 const toCursorSelectionPayload = (selection) => ({
   startLineNumber:
@@ -159,8 +192,13 @@ function EditorPage() {
   const [selectedSnippet, setSelectedSnippet] = useState(null);
   const [snippets, setSnippets] = useState([]);
   const [snippetVersions, setSnippetVersions] = useState([]);
+  const [snippetCollaborators, setSnippetCollaborators] = useState([]);
+  const [collaboratorEmail, setCollaboratorEmail] = useState("");
+  const [activeSidebarTab, setActiveSidebarTab] = useState("snippets");
   const [isListLoading, setIsListLoading] = useState(true);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+  const [isCollaboratorsLoading, setIsCollaboratorsLoading] = useState(false);
+  const [isAddingCollaborator, setIsAddingCollaborator] = useState(false);
   const [loadingVersionId, setLoadingVersionId] = useState(null);
   const [isRunning, setIsRunning] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -183,6 +221,7 @@ function EditorPage() {
     version,
   } = useCollaborationRoom(selectedSnippet?.id || null);
   const collaboratorCount = members.length;
+  const canManageCollaborators = selectedSnippet?.accessRole === "owner";
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const remoteCursorDecorationIdsRef = useRef([]);
@@ -227,6 +266,28 @@ function EditorPage() {
         setMessage(error.message);
       } finally {
         setIsHistoryLoading(false);
+      }
+    },
+    [token],
+  );
+
+  const refreshSnippetCollaborators = useCallback(
+    async (snippetId) => {
+      if (!snippetId) {
+        setSnippetCollaborators([]);
+        setIsCollaboratorsLoading(false);
+        return;
+      }
+
+      setIsCollaboratorsLoading(true);
+
+      try {
+        const data = await listSnippetCollaborators({ token, snippetId });
+        setSnippetCollaborators(data.collaborators);
+      } catch (error) {
+        setMessage(error.message);
+      } finally {
+        setIsCollaboratorsLoading(false);
       }
     },
     [token],
@@ -283,6 +344,10 @@ function EditorPage() {
   useEffect(() => {
     refreshSnippetVersions(selectedSnippet?.id);
   }, [refreshSnippetVersions, selectedSnippet?.id]);
+
+  useEffect(() => {
+    refreshSnippetCollaborators(selectedSnippet?.id);
+  }, [refreshSnippetCollaborators, selectedSnippet?.id]);
 
   useEffect(() => {
     sendCursorSelectionRef.current = sendCursorSelection;
@@ -386,6 +451,8 @@ function EditorPage() {
   const startNewSnippet = () => {
     setSelectedSnippet(null);
     setSnippetVersions([]);
+    setSnippetCollaborators([]);
+    setCollaboratorEmail("");
     setTitle("Untitled");
     loadDocument({
       language: language.id,
@@ -465,6 +532,46 @@ function EditorPage() {
     }
   };
 
+  const shareCurrentSnippet = async (event) => {
+    event.preventDefault();
+
+    if (!selectedSnippet) {
+      setMessage("Save or open a snippet before adding collaborators.");
+      return;
+    }
+
+    if (!canManageCollaborators) {
+      setMessage("Only the snippet owner can add collaborators.");
+      return;
+    }
+
+    const email = collaboratorEmail.trim();
+
+    if (!email) {
+      setMessage("Enter a collaborator email.");
+      return;
+    }
+
+    setIsAddingCollaborator(true);
+    setMessage("");
+
+    try {
+      const data = await addSnippetCollaborator({
+        token,
+        snippetId: selectedSnippet.id,
+        email,
+      });
+
+      setSnippetCollaborators(data.collaborators);
+      setCollaboratorEmail("");
+      setMessage("Collaborator added.");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setIsAddingCollaborator(false);
+    }
+  };
+
   const loadSnippetVersion = async (snippetVersion) => {
     if (!selectedSnippet || loadingVersionId) {
       return;
@@ -533,7 +640,28 @@ function EditorPage() {
             New
           </button>
         </div>
-        <div className="snippet-list">
+
+        <div className="snippet-sidebar__tabs" role="tablist">
+          {sidebarTabs.map((tab) => (
+            <button
+              className={getSidebarTabClassName(activeSidebarTab, tab.id)}
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeSidebarTab === tab.id}
+              onClick={() => setActiveSidebarTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          className="snippet-list snippet-sidebar__panel"
+          role="tabpanel"
+          aria-label="Saved snippets"
+          hidden={activeSidebarTab !== "snippets"}
+        >
           {isListLoading ? (
             <span className="snippet-list__empty">Loading...</span>
           ) : null}
@@ -552,12 +680,87 @@ function EditorPage() {
               onClick={() => openSnippet(snippet.id)}
             >
               <strong>{snippet.title}</strong>
-              <span>{snippet.language}</span>
+              <span>
+                {snippet.language}
+                {snippet.accessRole === "collaborator" ? " · shared" : ""}
+              </span>
             </button>
           ))}
         </div>
 
-        <section className="snippet-history" aria-label="Snippet history">
+        <section
+          className="snippet-share snippet-sidebar__panel"
+          aria-label="Snippet collaborators"
+          role="tabpanel"
+          hidden={activeSidebarTab !== "share"}
+        >
+          <div className="snippet-history__header">
+            <strong>Share editor</strong>
+            <span>
+              {selectedSnippet
+                ? `${snippetCollaborators.length} invited`
+                : "No file"}
+            </span>
+          </div>
+
+          {!selectedSnippet ? (
+            <p className="snippet-history__empty">
+              Save or open a snippet before inviting collaborators.
+            </p>
+          ) : null}
+
+          {selectedSnippet && !canManageCollaborators ? (
+            <p className="snippet-history__empty">
+              Shared with you by {selectedSnippet.ownerName}.
+            </p>
+          ) : null}
+
+          {selectedSnippet && canManageCollaborators ? (
+            <form className="snippet-share__form" onSubmit={shareCurrentSnippet}>
+              <label className="snippet-share__field">
+                <span>User email</span>
+                <input
+                  type="email"
+                  value={collaboratorEmail}
+                  onChange={(event) => setCollaboratorEmail(event.target.value)}
+                  placeholder="teammate@example.com"
+                  disabled={isAddingCollaborator}
+                />
+              </label>
+              <button
+                className="toolbar-button toolbar-button--primary"
+                type="submit"
+                disabled={isAddingCollaborator}
+              >
+                {isAddingCollaborator ? "Adding..." : "Add user"}
+              </button>
+            </form>
+          ) : null}
+
+          {selectedSnippet && isCollaboratorsLoading ? (
+            <p className="snippet-history__empty">Loading collaborators...</p>
+          ) : null}
+
+          {selectedSnippet &&
+          !isCollaboratorsLoading &&
+          snippetCollaborators.length > 0 ? (
+            <div className="snippet-share__list">
+              {snippetCollaborators.map((collaborator) => (
+                <span className="snippet-share__person" key={collaborator.id}>
+                  <strong>{collaborator.name}</strong>
+                  <small>{collaborator.email}</small>
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </section>
+
+        <section
+          className="snippet-history snippet-sidebar__panel"
+          aria-label="Snippet history"
+          role="tabpanel"
+          hidden={activeSidebarTab !== "history"}
+        >
           <div className="snippet-history__header">
             <strong>History</strong>
             <span>
@@ -640,7 +843,9 @@ function EditorPage() {
 
                 return (
                   <span
-                    className="collaborator-avatar"
+                    className={`collaborator-avatar ${getAvatarColorClassName(
+                      member.user.id,
+                    )}`}
                     key={member.socketId}
                     title={label}
                   >

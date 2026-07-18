@@ -1,10 +1,12 @@
 import { Router } from "express";
 
 import {
+  addCollaborator,
   addSnippet,
   editSnippet,
   getSnippet,
   getSnippetHistoryVersion,
+  listCollaborators,
   listSnippetHistory,
   listSnippets,
   removeSnippet,
@@ -15,6 +17,7 @@ const snippetRouter = Router();
 
 snippetRouter.use(requireAuth);
 snippetRouter.route("/").get(listSnippets).post(addSnippet);
+snippetRouter.route("/:id/collaborators").get(listCollaborators).post(addCollaborator);
 snippetRouter.route("/:id/versions").get(listSnippetHistory);
 snippetRouter.route("/:id/versions/:versionId").get(getSnippetHistoryVersion);
 snippetRouter

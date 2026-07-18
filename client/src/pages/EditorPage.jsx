@@ -34,6 +34,11 @@ const sidebarTabs = Object.freeze([
   { id: "history", label: "History" },
 ]);
 
+const outputTabs = Object.freeze([
+  { id: "result", label: "Result" },
+  { id: "dashboard", label: "Dashboard" },
+]);
+
 const avatarColorClasses = Object.freeze([
   "collaborator-avatar--blue",
   "collaborator-avatar--violet",
@@ -58,6 +63,11 @@ const getSidebarTabClassName = (activeTab, tabId) =>
   activeTab === tabId
     ? "snippet-sidebar__tab snippet-sidebar__tab--active"
     : "snippet-sidebar__tab";
+
+const getOutputTabClassName = (activeTab, tabId) =>
+  activeTab === tabId
+    ? "output-tabs__button output-tabs__button--active"
+    : "output-tabs__button";
 
 const toCursorSelectionPayload = (selection) => ({
   startLineNumber:
@@ -195,6 +205,7 @@ function EditorPage() {
   const [snippetCollaborators, setSnippetCollaborators] = useState([]);
   const [collaboratorEmail, setCollaboratorEmail] = useState("");
   const [activeSidebarTab, setActiveSidebarTab] = useState("snippets");
+  const [activeOutputTab, setActiveOutputTab] = useState("result");
   const [isListLoading, setIsListLoading] = useState(true);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [isCollaboratorsLoading, setIsCollaboratorsLoading] = useState(false);
@@ -606,6 +617,7 @@ function EditorPage() {
   const runCurrentCode = async () => {
     setIsRunning(true);
     setExecution(null);
+    setActiveOutputTab("result");
     setMessage("Running code...");
 
     try {
@@ -946,7 +958,27 @@ function EditorPage() {
           </div>
         </section>
 
-        <section className="analytics-summary" aria-label="Usage analytics">
+        <div className="output-tabs" role="tablist" aria-label="Output panels">
+          {outputTabs.map((tab) => (
+            <button
+              className={getOutputTabClassName(activeOutputTab, tab.id)}
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeOutputTab === tab.id}
+              onClick={() => setActiveOutputTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <section
+          className="analytics-summary output-panel"
+          aria-label="Usage analytics"
+          role="tabpanel"
+          hidden={activeOutputTab !== "dashboard"}
+        >
           <div className="analytics-summary__header">
             <strong>Usage dashboard</strong>
             <span>
@@ -1039,8 +1071,10 @@ function EditorPage() {
         </section>
 
         <section
-          className={getExecutionResultClassName(execution)}
+          className={`${getExecutionResultClassName(execution)} output-panel`}
           aria-label="Execution result"
+          role="tabpanel"
+          hidden={activeOutputTab !== "result"}
         >
           <div className="execution-result__header">
             <div>

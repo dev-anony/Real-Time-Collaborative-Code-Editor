@@ -1,18 +1,21 @@
 # Analytics
 
-Local pandas reports for Phase 4 usage analytics.
+Offline pandas reports for usage analytics.
 
-## Setup
+The browser dashboard uses the API endpoint `GET /api/analytics/summary`.
+This folder is for generating local JSON/CSV files from MySQL when you want
+files you can inspect separately.
 
-Create a Python virtual environment if you want to run the reports locally, then
-install the analytics-only dependencies:
+## Requirements
+
+- Python 3
+- MySQL reachable using the same `DB_*` values used by the server
+
+Install dependencies:
 
 ```bash
 python -m pip install -r analytics/requirements.txt
 ```
-
-The script reads `DB_*` values from `server/.env` by default. Environment
-variables with the same names override file values.
 
 ## Generate reports
 
@@ -22,7 +25,7 @@ From the project root:
 python analytics/usage_report.py --env server/.env --output analytics/output
 ```
 
-Generated files are ignored by Git:
+Generated files:
 
 - `summary.json`
 - `execution_language_counts.csv`
@@ -31,6 +34,23 @@ Generated files are ignored by Git:
 - `snippet_language_counts.csv`
 - `snippet_version_counts.csv`
 
-These files are intended for local dashboard prototyping and interview demos.
-The in-app dashboard does not read these generated files; it uses the protected
-`GET /api/analytics/summary` endpoint for live MySQL aggregates.
+The output directory is ignored by Git.
+
+## Data sources
+
+The report reads:
+
+- `snippets`
+- `snippet_versions`
+- `execution_runs`
+
+Useful metrics:
+
+- total snippets
+- snippets by language
+- total snippet versions
+- execution count
+- execution language usage
+- execution result breakdown
+- daily execution counts
+- average execution duration

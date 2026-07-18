@@ -1,76 +1,109 @@
 # Client
 
-React frontend for the collaborative code editor.
+React/Vite frontend for the collaborative code editor.
+
+## Responsibilities
+
+- app routing
+- login and registration screens
+- protected editor route
+- session restoration
+- Monaco Editor integration
+- snippet sidebar and editor state
+- snippet sharing UI
+- snippet version history UI
+- Socket.IO client connection
+- active user avatars
+- remote cursor and selection decorations
+- code execution form
+- execution result and run history display
+- usage dashboard display
 
 ## Structure
 
 ```text
 src/
-|-- auth/        Authentication state and session restoration
-|-- components/  Shared interface and form components
-|-- config/      Client environment configuration
-|-- hooks/       Reusable client state hooks
-|-- layouts/     Route-level application layouts
-|-- lib/         Shared browser utilities and API wrappers
-|-- pages/       Route-level components
-|-- realtime/    Socket.IO client connection state
-|-- styles/      Global styles
-|-- App.jsx      Application routes
+|-- auth/        Auth context and session state
+|-- components/  Shared UI components
+|-- config/      Client environment and editor language config
+|-- hooks/       Reusable React hooks
+|-- layouts/     Route-level layouts
+|-- lib/         API helper modules
+|-- pages/       Route components
+|-- realtime/    Socket.IO client provider
+|-- styles/      Global CSS
+|-- App.jsx      Route definitions
 `-- main.jsx     Browser entry point
 ```
 
-## Scripts
-
-- `npm run dev --workspace client` starts the Vite development server.
-- `npm run build --workspace client` creates a production build.
-- `npm run preview --workspace client` previews a production build.
-
 ## Environment
 
-Set `VITE_API_URL` in `client/.env` when the API is not available at the
-default `http://localhost:5000/api` address.
+Create `client/.env`:
 
-Set `VITE_SOCKET_URL` when the Socket.IO server is not available at the same
-origin as the API base URL without `/api`. For local development, the default is
-`http://localhost:5000`.
+```env
+VITE_API_URL=http://localhost:5000/api
+VITE_SOCKET_URL=http://localhost:5000
+```
 
-## Realtime room flow
+## Commands
 
-The Socket provider connects after authentication. The editor joins a
-collaboration room when a saved snippet is selected or created. Unsaved snippets
-do not join rooms until the first successful save gives them a database ID.
+From the project root:
 
-Presence updates from the server keep the editor toolbar's active collaborator
-strip in sync with the current room membership.
+```bash
+npm run dev --workspace client
+npm run build --workspace client
+npm run preview --workspace client
+```
 
-Monaco selection changes are emitted as volatile `cursor:selection-change`
-events for the active room. Incoming `cursor:selection-update` events render as
-remote caret and selection decorations inside Monaco.
+Shortcut from the root:
 
-Local Monaco text changes are emitted as `document:operation` events with the
-current room version. Accepted remote operations are applied back into Monaco
-with echo suppression so they do not bounce back to the server.
+```bash
+npm run dev:client
+```
 
-## Code execution UI
+## API modules
 
-The editor includes a Run button and optional stdin field. The controls call the
-authenticated `/api/executions` endpoint and render run metadata, stdout,
-stderr, exit codes, signals, runtime error messages, and recent persisted runs
-in the result panel.
+Client API calls are grouped under `src/lib/`.
 
-The usage dashboard calls `/api/analytics/summary` and shows aggregate snippet,
-version, execution, language, and result-status metrics.
+Typical responsibilities:
 
-## Snippet API helpers
+- attach bearer tokens
+- parse JSON responses
+- throw readable errors
+- keep page components free from raw fetch boilerplate
 
-`src/lib/snippetApi.js` centralizes snippet CRUD calls and the Phase 4 snippet
-version history endpoints. The editor page uses this module instead of building
-snippet request paths inline.
+## Realtime behavior
 
-The editor sidebar shows saved version metadata for the active snippet. Selecting
-a history entry loads its saved title, language, and code into the editor as an
-unsaved draft; saving afterward creates a fresh version snapshot.
+The Socket.IO client connects after the user is authenticated. A room is joined
+only after a saved snippet exists, because unsaved drafts do not have a database
+id.
 
-The dashboard and history panels are intentionally read-model UI: they consume
-protected API summaries and history endpoints, while MySQL remains the durable
-source of truth.
+Realtime features:
+
+- room join/leave
+- active collaborator list
+- colored user avatars
+- cursor and selection broadcast
+- remote Monaco decorations
+- document operation send/apply flow
+
+Remote edits are applied with echo suppression so edits received from the server
+do not get sent back as new local edits.
+
+## Editor UI
+
+The editor page contains:
+
+- snippet/sidebar tabs
+- sharing panel
+- version history panel
+- toolbar with language and save controls
+- Monaco editor surface
+- stdin/run controls
+- output/dashboard tabs
+- execution result panel
+- analytics dashboard panel
+- editor status bar
+
+The main page owns vertical scrolling. Result content expands naturally instead
+of creating a separate nested scroll area.

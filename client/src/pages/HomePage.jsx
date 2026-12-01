@@ -8,9 +8,8 @@ function HomePage() {
           <p className="eyebrow">Real-time collaborative code editor</p>
           <h1 id="hero-title">Code, run, save, and collaborate in one workspace.</h1>
           <p className="hero__description">
-            A full-stack interview project with Monaco editing, authenticated
-            Socket.IO rooms, multi-language execution, MySQL history, analytics,
-            and an optional Upstash Redis scaling seam.
+            Write, share, and run code together with live collaboration, version
+            history, and usage insights.
           </p>
           <div className="hero__actions">
             <Link className="button" to="/editor">
@@ -22,33 +21,33 @@ function HomePage() {
           </div>
         </div>
 
-        <aside className="hero-card" aria-label="Project capabilities">
+        <aside className="hero-card" aria-label="Workspace capabilities">
           <div className="hero-card__header">
             <span className="status-dot" aria-hidden="true" />
-            <span>Local mode ready</span>
+            <span>Workspace ready</span>
           </div>
           <dl className="hero-card__stats">
             <div>
-              <dt>Realtime</dt>
-              <dd>Socket.IO rooms</dd>
+              <dt>Collaboration</dt>
+              <dd>Live shared editing</dd>
             </div>
             <div>
               <dt>Execution</dt>
               <dd>JS / Python / C++</dd>
             </div>
             <div>
-              <dt>Storage</dt>
-              <dd>MySQL history</dd>
+              <dt>History</dt>
+              <dd>Saved versions</dd>
             </div>
             <div>
-              <dt>Scaling</dt>
-              <dd>Upstash-ready</dd>
+              <dt>Sharing</dt>
+              <dd>Invite collaborators</dd>
             </div>
           </dl>
         </aside>
       </section>
 
-      <section className="feature-grid" aria-label="Project highlights">
+      <section className="feature-grid" aria-label="Workspace highlights">
         <article className="feature-card">
           <span>01</span>
           <h2>Collaborative editing</h2>
@@ -61,8 +60,8 @@ function HomePage() {
         </article>
         <article className="feature-card">
           <span>03</span>
-          <h2>Interview-ready design</h2>
-          <p>Documented tradeoffs for OT, Redis scaling, and sandbox hardening.</p>
+          <h2>Organized workspace</h2>
+          <p>Keep shared code, saved versions, and execution results in one place.</p>
         </article>
       </section>
     </main>

@@ -24,6 +24,7 @@ export const env = Object.freeze({
     name: process.env.DB_NAME || "collaborative_code_editor",
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD || "",
+    ssl: process.env.DB_SSL === "true",
     connectionLimit: parseInteger(
       "DB_CONNECTION_LIMIT",
       process.env.DB_CONNECTION_LIMIT || "10",

@@ -8,9 +8,11 @@ import { createSocketServer } from "./realtime/socket.js";
 const server = createServer(app);
 const io = createSocketServer(server);
 
-server.listen(env.port, () => {
-  console.log(`API listening on port ${env.port} in ${env.nodeEnv} mode`);
-});
+if (!process.env.VERCEL) {
+  server.listen(env.port, () => {
+    console.log(`API listening on port ${env.port} in ${env.nodeEnv} mode`);
+  });
+}
 
 let isShuttingDown = false;
 
@@ -39,5 +41,9 @@ const shutdown = (signal) => {
   });
 };
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+if (!process.env.VERCEL) {
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+}
+
+export default server;

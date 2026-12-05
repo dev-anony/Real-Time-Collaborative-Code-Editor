@@ -38,7 +38,9 @@ export const env = Object.freeze({
     audience: process.env.JWT_AUDIENCE || "collaborative-editor-client",
   }),
   execution: Object.freeze({
-    workDir: process.env.EXECUTION_WORK_DIR || ".runner",
+    workDir:
+      process.env.EXECUTION_WORK_DIR ||
+      (process.env.VERCEL ? "/tmp/editor-runs" : ".runner"),
     timeoutMs: parseInteger(
       "EXECUTION_TIMEOUT_MS",
       process.env.EXECUTION_TIMEOUT_MS || "3000",
@@ -65,7 +67,7 @@ export const env = Object.freeze({
       { min: 0, max: 1048576 },
     ),
     binaries: Object.freeze({
-      node: process.env.EXECUTION_NODE_BIN || "node",
+      node: process.env.EXECUTION_NODE_BIN || process.execPath,
       python: process.env.EXECUTION_PYTHON_BIN || "python",
       cppCompiler: process.env.EXECUTION_CPP_COMPILER || "g++",
     }),

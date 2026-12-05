@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/.runner
+client/src
+client/dist
+analytics
+docs
